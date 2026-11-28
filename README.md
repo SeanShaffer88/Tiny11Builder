@@ -106,3 +106,18 @@ testing in a VM, and sharing the [demo](https://youtu.be/Ijp3J8SYqLc) help too.
 [Attribution and distribution notices](NOTICE.md)
 
 The original PowerShell builders remain in this repository.
+
+## Command line: inspect a recipe
+
+Build the console tool from source with the .NET 8 SDK. It does not need
+administrator rights.
+
+```powershell
+dotnet run --project src/Tiny11Builder.Cli -- recipe-info path\to\recipe.json
+```
+
+The tool checks the saved recipe and prints a JSON summary without exposing
+local file paths. It does not check whether source media is compatible or
+present, run image tools, build an ISO, mount anything, or modify your PC.
+Exit code 1 means the recipe could not be read or validated; 2 means the
+command was invalid.
