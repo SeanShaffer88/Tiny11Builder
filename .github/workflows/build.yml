@@ -18,6 +18,8 @@ jobs:
           dotnet-version: 8.0.x
       - name: Run tests
         run: dotnet test .\tests\Tiny11Builder.Core.Tests\Tiny11Builder.Core.Tests.csproj -c Release --logger "trx;LogFileName=tests.trx"
+      - name: Verify recipe inspection
+        run: .\tests\Test-RecipeCli.ps1
       - uses: actions/upload-artifact@v4
         if: always()
         with:
