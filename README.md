@@ -1,4 +1,13 @@
-# Tiny11 Builder
+# Tiny11Builder
+
+Development fork of tiny11builder with an experimental Windows interface. No releases from this fork.
+
+This fork provides source for review. It does not publish binaries. See the distribution note and the original tiny11builder project below.
+
+[Distribution status](NOTICE.md) · [Original tiny11builder project](https://github.com/ntdevlabs/tiny11builder)
+
+<details>
+<summary>Full guide and reference</summary>
 
 **Build a smaller Windows 11 installer. Choose what stays.**
 
@@ -6,14 +15,16 @@ Start with an official Microsoft image or your own ISO, choose the apps and
 features you want, and create your installer in a native Windows app.
 Your original source media is left unchanged.
 
-[**Download for Windows**](https://github.com/ntdevlabs/tiny11builder/releases/latest) ·
+[Original tiny11builder releases](https://github.com/ntdevlabs/tiny11builder/releases) ·
 [What's new in 0.2.0](docs/release-notes-0.2.0.md) ·
 [Watch the 0.2.0 demo](https://youtu.be/Ijp3J8SYqLc) ·
 [Get help or report a problem](https://github.com/ntdevlabs/tiny11builder/issues)
 
 ![Tiny11 Builder: choose Tiny11, Tiny11 Core or Custom from the welcome screen](docs/images/ui-welcome.png)
 
-## Get started
+## How the experimental interface is designed to work
+
+These steps describe the experimental Windows interface. There is no published binary for this fork.
 
 1. **Download and extract the whole ZIP.** Choose **x64** for Intel/AMD PCs or
    **ARM64** for Windows on ARM.
@@ -121,3 +132,5 @@ local file paths. It does not check whether source media is compatible or
 present, run image tools, build an ISO, mount anything, or modify your PC.
 Exit code 1 means the recipe could not be read or validated; 2 means the
 command was invalid.
+
+</details>
