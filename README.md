@@ -2,12 +2,37 @@
 
 Development fork of tiny11builder with an experimental Windows interface. No releases from this fork.
 
+**On this page:** [Start here](#start-here) · [Screenshots](#screenshots) · [Guide](#help-and-reference)
+
+## Start here
+
 This fork provides source for review. It does not publish binaries. See the distribution note and the original tiny11builder project below.
 
 [Distribution status](NOTICE.md) · [Original tiny11builder project](https://github.com/ntdevlabs/tiny11builder)
 
+## Screenshots
+
+![Experimental Tiny11Builder welcome screen](docs/images/ui-welcome.png)
+
+Development interface; the fork has no binary download.
+
 <details>
-<summary>Full guide and reference</summary>
+<summary>More screenshots</summary>
+
+![Tiny11Builder: ui build settings](docs/images/ui-build-settings.png)
+
+![Tiny11Builder: ui components](docs/images/ui-components.png)
+
+![Tiny11Builder: ui presets](docs/images/ui-presets.png)
+
+![Tiny11Builder: ui review](docs/images/ui-review.png)
+
+</details>
+
+## Help and reference
+
+<details>
+<summary>Usage and troubleshooting</summary>
 
 **Build a smaller Windows 11 installer. Choose what stays.**
 
@@ -117,6 +142,11 @@ testing in a VM, and sharing the [demo](https://youtu.be/Ijp3J8SYqLc) help too.
 [Attribution and distribution notices](NOTICE.md)
 
 The original PowerShell builders remain in this repository.
+
+</details>
+
+<details>
+<summary>Build, tests and automation</summary>
 
 ## Command line: inspect a recipe
 
