@@ -1,0 +1,86 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Run tests
+        run: dotnet test .\tests\Tiny11Builder.Core.Tests\Tiny11Builder.Core.Tests.csproj -c Release
+
+      - name: Verify recipe inspection
+        run: .\tests\Test-RecipeCli.ps1
+
+      - name: Build the verified package
+        run: .\scripts\package.ps1 -Architecture x64
+
+      - name: Stage the release files
+        shell: pwsh
+        run: |
+          $version = "${{ github.ref_name }}" -replace '^v', ''
+          if ("${{ github.event_name }}" -eq "workflow_dispatch") {
+            [xml]$csproj = Get-Content .\src\Tiny11Builder.App\Tiny11Builder.App.csproj -Raw
+            $version = [string]$csproj.Project.PropertyGroup.Version
+          }
+          $stage = "artifacts\installer-stage"
+          Expand-Archive "artifacts\release\Tiny11Builder-$version-win-x64.zip" -DestinationPath $stage -Force
+          $inner = Join-Path $stage "Tiny11Builder-$version-win-x64"
+          if (!(Test-Path (Join-Path $inner "Tiny11Builder.exe"))) { throw "The staged package has no Tiny11Builder.exe." }
+          Copy-Item "artifacts\release\Tiny11Builder-$version-win-x64.zip" "artifacts\release\Tiny11Builder-Portable-$version.zip"
+          "INNER_DIR=$inner" >> $env:GITHUB_ENV
+          "APP_VERSION=$version" >> $env:GITHUB_ENV
+
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          $iscc = @(
+            "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+            "$env:ProgramFiles\Inno Setup 6\ISCC.exe"
+          ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (!$iscc) { $iscc = (Get-Command ISCC.exe -ErrorAction Stop).Source }
+          & $iscc "/DSourceDir=$env:INNER_DIR" "/DAppVersion=$env:APP_VERSION" packaging\Tiny11Builder.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed." }
+          if (!(Test-Path "artifacts\release\Tiny11Builder-Setup-$env:APP_VERSION.exe")) { throw "The installer file is missing." }
+
+      - name: Write checksums
+        shell: pwsh
+        run: |
+          $files = @("Tiny11Builder-Setup-$env:APP_VERSION.exe", "Tiny11Builder-Portable-$env:APP_VERSION.zip")
+          $lines = foreach ($file in $files) {
+            $hash = (Get-FileHash "artifacts\release\$file" -Algorithm SHA256).Hash.ToLower()
+            "$hash  $file"
+          }
+          [IO.File]::WriteAllText("$PWD\artifacts\release\SHA256SUMS.txt", ($lines -join "`n") + "`n", [Text.Encoding]::ASCII)
+
+      - name: Extract release notes
+        shell: pwsh
+        run: |
+          $text = Get-Content CHANGELOG.md -Raw
+          $pattern = "(?ms)^## v$([regex]::Escape($env:APP_VERSION))\s*\n(.*?)(?=^## |\z)"
+          $notes = if ($text -match $pattern) { $Matches[1].Trim() } else { "Tiny11Builder $env:APP_VERSION" }
+          [IO.File]::WriteAllText("$PWD\release-notes.md", $notes + "`n")
+
+      - name: Publish the release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.APP_VERSION }}
+          name: v${{ env.APP_VERSION }}
+          body_path: release-notes.md
+          files: |
+            artifacts/release/Tiny11Builder-Setup-${{ env.APP_VERSION }}.exe
+            artifacts/release/Tiny11Builder-Portable-${{ env.APP_VERSION }}.zip
+            artifacts/release/SHA256SUMS.txt
