@@ -12,7 +12,7 @@ internal static class PendingOperations
     [SupportedOSPlatform("windows")]
     public static async Task<PendingScan> ScanAsync(DismClient dism, string mount, CancellationToken token)
     {
-        var markers = MarkerFiles.Where(file => ImageFileAccess.Exists(Path.Combine(mount, file))).Select(file => file + " exists").ToArray();
+        var markers = MarkerFiles.Where(file => ImageFileAccess.Exists(Path.Combine(mount, file.Replace('\\', Path.DirectorySeparatorChar)))).Select(file => file + " exists").ToArray();
         if (markers.Length > 0) return new(markers, 0, 0);
         var packages = Read(await dism.RunAsync(token, $"/Image:{mount}", "/Get-Packages").ConfigureAwait(false),
             "Package Identity", ImageItemKind.Package);

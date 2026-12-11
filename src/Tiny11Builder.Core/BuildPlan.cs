@@ -28,6 +28,19 @@ public sealed record BuildPlan(
     /// </summary>
     public bool HasExpertActions => ExpertActions.Count > 0;
 
+    public bool RequiresPendingOperationsCheck { get; init; }
+    public bool HasIrreversibleActions { get; init; }
+    public bool MayAffectEfiBinaries { get; init; }
+    public IReadOnlyList<string> Warnings { get; init; } = [];
+
+    public static bool RequiresCoreAcknowledgement(BuildRecipe recipe) =>
+        recipe.Flavor == BuildFlavor.Core || recipe.SelectedOptions.Any(NativePayloadOptions.IsSelected) ||
+        recipe.ExpertActions.Any(action => action.Mode == ExpertActionMode.Remove &&
+            action.Kind is ImageItemKind.ComponentPayload or ImageItemKind.FilePayload);
+
+    public const string SecureBootWarning = "Secure Boot: selected payload removals may contain EFI or boot binaries. " +
+        "EFI and boot binaries are protected and will be retained; modifying them can invalidate Secure Boot signatures.";
+
     // Recipe paths are Windows paths even when a plan is rendered by a test on another
     // host, so split on both separators instead of the host's Path rules.
     private static string FileName(string path) => path.Split('/', '\\')[^1];
@@ -63,6 +76,12 @@ public sealed record BuildPlan(
             KeepsWindowsUpdate: !core,
             KeepsDefender: !core,
             KeepsRecoveryImage: !core,
-            KeepsActivation: true);
+            KeepsActivation: true)
+        {
+            RequiresPendingOperationsCheck = core || selected.Contains("cleanup") || SetupInstaller.RequiresLegacy(recipe),
+            HasIrreversibleActions = RequiresCoreAcknowledgement(recipe),
+            MayAffectEfiBinaries = RequiresCoreAcknowledgement(recipe),
+            Warnings = RequiresCoreAcknowledgement(recipe) ? [SecureBootWarning] : []
+        };
     }
 }

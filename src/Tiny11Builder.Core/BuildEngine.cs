@@ -402,7 +402,7 @@ public sealed partial class BuildEngine
             if (recipe.EnableNetFx3)
             {
                 Stage(".NET 3.5", "Enabling .NET 3.5 from matching source media, without Windows Update.");
-                var sxs = Path.Combine(media.RootPath, @"sources\sxs");
+                var sxs = Path.Combine(media.RootPath, "sources", "sxs");
                 if (!Directory.Exists(sxs)) throw new DirectoryNotFoundException("The source has no sources\\sxs payload for .NET 3.5.");
                 await dism.RunAsync(token, $"/Image:{mount}", "/Enable-Feature", "/FeatureName:NetFx3", "/All",
                     "/LimitAccess", $"/Source:{sxs}", "/NoRestart").ConfigureAwait(false);

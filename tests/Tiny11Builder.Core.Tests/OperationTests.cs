@@ -98,7 +98,7 @@ public sealed class OperationTests
     public void Intermediate_export_preserves_WIM_compression(uint flags, string expected)
     {
         using var fixture = new BuildFixture();
-        var path = Path.Combine(fixture.Source, @"sources\install.wim");
+        var path = Path.Combine(fixture.Source, "sources", "install.wim");
         var header = File.ReadAllBytes(path);
         BitConverter.GetBytes(flags).CopyTo(header, 16);
         File.WriteAllBytes(path, header);

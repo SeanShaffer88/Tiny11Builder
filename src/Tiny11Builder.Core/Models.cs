@@ -105,6 +105,8 @@ public sealed record BuildRecipe
                     action.Identity.Contains('\\') || action.Identity.Contains('/')) ||
                 (action.Mode == ExpertActionMode.Disable && action.Kind is not (ImageItemKind.Feature or ImageItemKind.Service)))
                 throw new InvalidDataException("Invalid custom image action.");
+        if (SelectedOptions is not null && BuildPlan.RequiresCoreAcknowledgement(this) && !CoreAcknowledged)
+            throw new InvalidDataException("Irreversible Core/payload actions require the Core acknowledgement, including in Custom recipes.");
         if (!string.IsNullOrEmpty(CustomSetupMediaPath) || ReuseSourceInstallImage)
             throw new InvalidDataException("Prepared-image preservation and external installer recipes are no longer supported. " +
                 "Load the portable extreme recipe, choose your Windows ISO, and use Shrink boot.wim to rebuild its stock installer.");

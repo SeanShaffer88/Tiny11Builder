@@ -40,7 +40,11 @@ object PlanJson(BuildPlan plan) => new
     keeps_windows_update = plan.KeepsWindowsUpdate,
     keeps_defender = plan.KeepsDefender,
     keeps_recovery_image = plan.KeepsRecoveryImage,
-    keeps_activation = plan.KeepsActivation
+    keeps_activation = plan.KeepsActivation,
+    requires_pending_operations_check = plan.RequiresPendingOperationsCheck,
+    has_irreversible_actions = plan.HasIrreversibleActions,
+    may_affect_efi_binaries = plan.MayAffectEfiBinaries,
+    warnings = plan.Warnings
 };
 
 try

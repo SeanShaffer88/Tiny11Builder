@@ -293,7 +293,7 @@ public sealed class PendingOperationsTests
     {
         using var fixture = new BuildFixture();
         AddNetFx3Source(fixture);
-        var sourceBefore = File.ReadAllBytes(Path.Combine(fixture.Source, @"sources\install.wim"));
+        var sourceBefore = File.ReadAllBytes(Path.Combine(fixture.Source, "sources", "install.wim"));
         var engine = Engine(fixture, PendingAfter(args => args.Contains("/Disable-Feature")));
         var failure = await Assert.ThrowsAsync<BuildFailureException>(() => engine.BuildAsync(CoreRecipe(fixture), null, CancellationToken.None));
 
@@ -310,7 +310,7 @@ public sealed class PendingOperationsTests
         Assert.DoesNotContain(fixture.Events, e => e.Contains("/Enable-Feature"));
         Assert.DoesNotContain(fixture.Events, e => e.Contains("/Unmount-Image") && e.Contains("/Commit"));
         Assert.Contains(fixture.Events, e => e.Contains("/Unmount-Image") && e.Contains("/Discard"));
-        Assert.Equal(sourceBefore, File.ReadAllBytes(Path.Combine(fixture.Source, @"sources\install.wim")));
+        Assert.Equal(sourceBefore, File.ReadAllBytes(Path.Combine(fixture.Source, "sources", "install.wim")));
         Assert.False(File.Exists(fixture.Recipe.OutputPath));
         Assert.False(JobCheckpoint.Exists(failure.WorkDirectory));
         var stages = JobScenarios.StageStates(failure.WorkDirectory);
@@ -331,7 +331,7 @@ public sealed class PendingOperationsTests
         using var fixture = new BuildFixture();
         AddNetFx3Source(fixture);
         var action = new ExpertAction(ImageItemKind.ComponentPayload, "amd64_critical-component", ExpertActionMode.Remove);
-        var recipe = fixture.Recipe with { ExpertAcknowledged = true, ExpertActions = [action], EnableNetFx3 = true };
+        var recipe = fixture.Recipe with { CoreAcknowledged = true, ExpertAcknowledged = true, ExpertActions = [action], EnableNetFx3 = true };
         var engine = Engine(fixture, args => IsCleanup(args) ? Pending() : null);
         var failure = await Assert.ThrowsAsync<BuildFailureException>(() => engine.BuildAsync(recipe, null, CancellationToken.None));
 
@@ -366,7 +366,7 @@ public sealed class PendingOperationsTests
         using var custom = new BuildFixture();
         var action = new ExpertAction(ImageItemKind.ComponentPayload, "amd64_critical-component", ExpertActionMode.Remove);
         var customResult = await Engine(custom, args => IsCleanup(args) ? Pending() : null).BuildAsync(
-            custom.Recipe with { SelectedOptions = ["copilot-app"], ExpertAcknowledged = true, ExpertActions = [action] },
+            custom.Recipe with { SelectedOptions = ["copilot-app"], CoreAcknowledged = true, ExpertAcknowledged = true, ExpertActions = [action] },
             null, CancellationToken.None);
         Assert.Empty(customResult.Warnings);
         Assert.Equal(new[] { action }, custom.Operations.LastActions);

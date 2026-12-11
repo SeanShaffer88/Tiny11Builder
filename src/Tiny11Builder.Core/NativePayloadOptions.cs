@@ -23,7 +23,7 @@ internal static class NativePayloadOptions
         var result = selected.Where(Paths.ContainsKey).SelectMany(id => Paths[id]).ToList();
         if (selected.Contains("remove-print-drivers"))
         {
-            var root = Path.Combine(mount, @"Windows\System32\DriverStore\FileRepository");
+            var root = Path.Combine(mount, "Windows", "System32", "DriverStore", "FileRepository");
             if (Directory.Exists(root))
             {
                 PathSafety.RejectReparsePoints(root);

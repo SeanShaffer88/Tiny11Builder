@@ -21,9 +21,9 @@ public sealed class OfflineRegistry : IOfflineRegistry
     {
         ImageOperations.RequireOwnedMount(mountDirectory);
         using var privileges = new ImageOperations.PrivilegeScope("SeBackupPrivilege", "SeRestorePrivilege");
-        using var softwareHive = Load(Path.Combine(mountDirectory, @"Windows\System32\config\SOFTWARE"));
-        using var userHive = Load(Path.Combine(mountDirectory, @"Users\Default\NTUSER.DAT"));
-        using var systemHive = Load(Path.Combine(mountDirectory, @"Windows\System32\config\SYSTEM"));
+        using var softwareHive = Load(Path.Combine(mountDirectory, "Windows", "System32", "config", "SOFTWARE"));
+        using var userHive = Load(Path.Combine(mountDirectory, "Users", "Default", "NTUSER.DAT"));
+        using var systemHive = Load(Path.Combine(mountDirectory, "Windows", "System32", "config", "SYSTEM"));
         var software = softwareHive.Root;
         var user = userHive.Root;
         var system = systemHive.Root;
@@ -62,7 +62,7 @@ public sealed class OfflineRegistry : IOfflineRegistry
     {
         ImageOperations.RequireOwnedMount(mountDirectory);
         using var privileges = new ImageOperations.PrivilegeScope("SeBackupPrivilege", "SeRestorePrivilege");
-        using var systemHive = Load(Path.Combine(mountDirectory, @"Windows\System32\config\SYSTEM"));
+        using var systemHive = Load(Path.Combine(mountDirectory, "Windows", "System32", "config", "SYSTEM"));
         var system = systemHive.Root;
         foreach (var value in PolicyCatalog.ForOption("hardware-bypass").Where(v => v.Hive == PolicyHive.System))
             Set(system, value.Key, value.Name, value.Value, log);

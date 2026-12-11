@@ -43,7 +43,7 @@ public static class InstallationMedia
 
     public static string ImageFile(string root)
     {
-        if (!File.Exists(Path.Combine(root, @"sources\boot.wim")))
+        if (!File.Exists(Path.Combine(root, "sources", "boot.wim")))
             throw new InvalidDataException("The source is not complete Windows installation media: boot.wim is missing.");
         foreach (var name in new[] { "install.wim", "install.esd" })
         {

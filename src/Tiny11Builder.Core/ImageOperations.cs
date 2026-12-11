@@ -35,7 +35,7 @@ public sealed class ImageOperations : IImageOperations
         var hiveDirectory = Path.Combine(Path.GetDirectoryName(mount)!, "inventory-hive-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(hiveDirectory);
         var hiveCopy = Path.Combine(hiveDirectory, "SYSTEM");
-        var sourceHive = Path.Combine(mount, @"Windows\System32\config\SYSTEM");
+        var sourceHive = Path.Combine(mount, "Windows", "System32", "config", "SYSTEM");
         ImageFileAccess.ValidateFile(sourceHive);
         try
         {
@@ -84,7 +84,7 @@ public sealed class ImageOperations : IImageOperations
     {
         RequireOwnedMount(mount);
         foreach (var action in actions.Where(a => a.Kind is ImageItemKind.SystemApp or ImageItemKind.ComponentPayload))
-            Remove(mount, Path.Combine(action.Kind == ImageItemKind.SystemApp ? @"Windows\SystemApps" : @"Windows\WinSxS", action.Identity), log, turboMode: turboMode);
+            Remove(mount, Path.Combine("Windows", action.Kind == ImageItemKind.SystemApp ? "SystemApps" : "WinSxS", action.Identity), log, turboMode: turboMode);
         foreach (var action in actions.Where(a => a.Kind == ImageItemKind.FilePayload)
                      .OrderBy(action => action.Identity.Count(character => character == '\\')))
         {
@@ -95,7 +95,7 @@ public sealed class ImageOperations : IImageOperations
         var serviceActions = actions.Where(a => a.Kind == ImageItemKind.Service).ToArray();
         if (serviceActions.Length == 0) return;
         using var privileges = new PrivilegeScope("SeBackupPrivilege", "SeRestorePrivilege");
-        using var systemHive = OfflineRegistry.Load(Path.Combine(mount, @"Windows\System32\config\SYSTEM"));
+        using var systemHive = OfflineRegistry.Load(Path.Combine(mount, "Windows", "System32", "config", "SYSTEM"));
         var system = systemHive.Root;
         // Apply to every actual control set, not to the host's CurrentControlSet.
         foreach (var control in system.GetSubKeyNames().Where(n => Regex.IsMatch(n, @"^ControlSet\d{3}$")))
@@ -134,7 +134,7 @@ public sealed class ImageOperations : IImageOperations
             foreach (var name in new[] { "Edge", "EdgeCore", "EdgeUpdate", "EdgeWebView" })
                 Remove(mount, Path.Combine(basePath, "Microsoft", name), log, turboMode: turboMode);
         Remove(mount, @"Windows\System32\Microsoft-Edge-Webview", log, turboMode: turboMode);
-        var store = Path.Combine(mount, @"Windows\WinSxS");
+        var store = Path.Combine(mount, "Windows", "WinSxS");
         foreach (var path in Directory.EnumerateDirectories(store).Where(p =>
                      Path.GetFileName(p).Contains("microsoft-edge-webview", StringComparison.OrdinalIgnoreCase)).ToArray())
             Remove(mount, Path.GetRelativePath(mount, path), log, turboMode: turboMode);
@@ -149,7 +149,7 @@ public sealed class ImageOperations : IImageOperations
     public void TrimCore(string mount, string architecture, Action<string> log, CancellationToken token, bool turboMode = false)
     {
         RequireOwnedMount(mount);
-        var store = Path.Combine(mount, @"Windows\WinSxS");
+        var store = Path.Combine(mount, "Windows", "WinSxS");
         var directories = Directory.EnumerateDirectories(store).ToArray();
         var nativePrefix = architecture == "x64" ? "amd64_" : "arm64_";
         foreach (var family in new[] { "common-controls", "gdiplus", "servicing" })
@@ -158,7 +158,7 @@ public sealed class ImageOperations : IImageOperations
                 throw new InvalidDataException($"Core cannot identify the {architecture} {family} runtime in this build. No component payloads have been pruned.");
         var removable = directories.Where(d => !PreserveCoreDirectory(Path.GetFileName(d))).ToArray();
         foreach (var path in removable) log($"Plan payload: {Path.GetRelativePath(mount, path)}");
-        if (File.Exists(Path.Combine(mount, @"Windows\System32\Recovery\winre.wim")))
+        if (File.Exists(Path.Combine(mount, "Windows", "System32", "Recovery", "winre.wim")))
             log(@"Plan payload: Windows\System32\Recovery\winre.wim");
         using var privileges = new PrivilegeScope();
         foreach (var path in removable)
@@ -178,7 +178,7 @@ public sealed class ImageOperations : IImageOperations
         if (!leaf.StartsWith("tiny11-", StringComparison.Ordinal) || !Guid.TryParseExact(leaf[7..], "N", out _) ||
             !File.Exists(Path.Combine(job, "job.json")) ||
             !Path.GetFileName(mount).Equals("mount", StringComparison.Ordinal) ||
-            !File.Exists(Path.Combine(mount, @"Windows\System32\config\SYSTEM")))
+            !File.Exists(Path.Combine(mount, "Windows", "System32", "config", "SYSTEM")))
             throw new InvalidDataException("Refusing to modify files outside this build's offline image mount.");
         PathSafety.RejectReparsePoints(Path.Combine(job, "job.json"));
     }
@@ -192,9 +192,27 @@ public sealed class ImageOperations : IImageOperations
         if (!ImageFileAccess.Exists(path)) { log($"Not present: {relative}"); return; }
         PathSafety.RejectReparsePoints(Path.GetDirectoryName(path)!);
         ImageFileAccess.ValidateFile(path);
+        if (FilePayloadCatalog.IsBootBinaryPath(relative) || ContainsBootBinary(path))
+        {
+            log($"Secure Boot: retained payload {relative} because it contains protected EFI or boot binaries.");
+            return;
+        }
         log($"Removing payload: {relative}");
         DeleteTree(path, turboMode, token);
         log($"Payload removed: {relative}");
+    }
+
+    private static bool ContainsBootBinary(string path)
+    {
+        if ((File.GetAttributes(path) & FileAttributes.Directory) == 0)
+            return FilePayloadCatalog.IsBootBinaryPath(path);
+        PathSafety.RejectReparsePoints(path);
+        foreach (var child in Directory.EnumerateFileSystemEntries(path))
+        {
+            ImageFileAccess.ValidateFile(child);
+            if (FilePayloadCatalog.IsBootBinaryPath(child) || ContainsBootBinary(child)) return true;
+        }
+        return false;
     }
 
     internal static void DeleteTree(string path, bool turboMode = false, CancellationToken token = default)

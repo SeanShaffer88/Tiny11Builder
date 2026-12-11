@@ -32,14 +32,14 @@ public sealed class SetupInstallerTests
         using var fixture = new BuildFixture();
         var mount = NativeTests.CreateOwnedMount(fixture.Root);
         Directory.CreateDirectory(Path.Combine(mount, "sources"));
-        File.WriteAllText(Path.Combine(mount, @"sources\setup.exe"), "same-build classic binary");
-        if (namedOld) File.WriteAllText(Path.Combine(mount, @"sources\setup_old.exe"), "explicit classic binary");
-        var configuration = Path.Combine(mount, @"Windows\System32\winpeshl.ini");
+        File.WriteAllText(Path.Combine(mount, "sources", "setup.exe"), "same-build classic binary");
+        if (namedOld) File.WriteAllText(Path.Combine(mount, "sources", "setup_old.exe"), "explicit classic binary");
+        var configuration = Path.Combine(mount, "Windows", "System32", "winpeshl.ini");
         File.WriteAllText(configuration, "[LaunchApp]\r\nAppPath=%SYSTEMDRIVE%\\sources\\SetupHost.exe\r\n");
         File.SetAttributes(configuration, FileAttributes.ReadOnly);
         var messages = new List<string>();
         SetupInstaller.ApplyLegacy(mount, messages.Add);
-        var ini = File.ReadAllText(Path.Combine(mount, @"Windows\System32\winpeshl.ini"));
+        var ini = File.ReadAllText(Path.Combine(mount, "Windows", "System32", "winpeshl.ini"));
         Assert.Equal("[LaunchApps]\r\n%SYSTEMROOT%\\System32\\wpeinit.exe\r\n%SYSTEMDRIVE%\\sources\\" +
             (namedOld ? "setup_old.exe" : "setup.exe") + "\r\n", ini);
         Assert.DoesNotContain("SetupHost", ini);
@@ -53,9 +53,9 @@ public sealed class SetupInstallerTests
         using var fixture = new BuildFixture();
         var mount = NativeTests.CreateOwnedMount(fixture.Root);
         Directory.CreateDirectory(Path.Combine(mount, "sources"));
-        File.WriteAllText(Path.Combine(mount, @"sources\SetupHost.exe"), "new installer only");
+        File.WriteAllText(Path.Combine(mount, "sources", "SetupHost.exe"), "new installer only");
         Assert.Throws<FileNotFoundException>(() => SetupInstaller.ApplyLegacy(mount, _ => { }));
-        Assert.False(File.Exists(Path.Combine(mount, @"Windows\System32\winpeshl.ini")));
+        Assert.False(File.Exists(Path.Combine(mount, "Windows", "System32", "winpeshl.ini")));
     }
 
     [Fact]
@@ -66,9 +66,9 @@ public sealed class SetupInstallerTests
         Directory.CreateDirectory(Path.Combine(mount, "sources"));
         var outside = Path.Combine(fixture.Root, "outside.exe");
         File.WriteAllText(outside, "must not run");
-        File.CreateSymbolicLink(Path.Combine(mount, @"sources\setup.exe"), outside);
+        File.CreateSymbolicLink(Path.Combine(mount, "sources", "setup.exe"), outside);
         Assert.Throws<InvalidDataException>(() => SetupInstaller.ApplyLegacy(mount, _ => { }));
-        Assert.False(File.Exists(Path.Combine(mount, @"Windows\System32\winpeshl.ini")));
+        Assert.False(File.Exists(Path.Combine(mount, "Windows", "System32", "winpeshl.ini")));
     }
 
     [Theory]
@@ -83,7 +83,7 @@ public sealed class SetupInstallerTests
         var recipe = fixture.Recipe with
         {
             SelectedOptions = [], KeepWorkingFiles = true,
-            Flavor = custom ? BuildFlavor.Regular : BuildFlavor.Core, CoreAcknowledged = !custom,
+            Flavor = custom ? BuildFlavor.Regular : BuildFlavor.Core, CoreAcknowledged = true,
             ExpertAcknowledged = custom,
             ExpertActions = custom ? [new(ImageItemKind.ComponentPayload, "amd64_critical-component", ExpertActionMode.Remove)] : []
         };
@@ -92,7 +92,7 @@ public sealed class SetupInstallerTests
         {
             if (!args.Contains("/Unmount-Image") || !args.Contains("/Commit")) return;
             var mount = args.Single(arg => arg.StartsWith("/MountDir:"))["/MountDir:".Length..];
-            var ini = Path.Combine(mount, @"Windows\System32\winpeshl.ini");
+            var ini = Path.Combine(mount, "Windows", "System32", "winpeshl.ini");
             if (!File.Exists(ini)) return;
             observed = true;
             Assert.Contains("%SYSTEMDRIVE%\\sources\\setup.exe", File.ReadAllText(ini));
@@ -134,7 +134,7 @@ public sealed class SetupInstallerTests
         var mount = NativeTests.CreateOwnedMount(fixture.Root, fakeWindows: false);
         var job = Path.GetDirectoryName(mount)!;
         var working = Path.Combine(job, "boot.wim");
-        File.Copy(Path.Combine(media.RootPath, @"sources\boot.wim"), working);
+        File.Copy(Path.Combine(media.RootPath, "sources", "boot.wim"), working);
         File.SetAttributes(working, File.GetAttributes(working) & ~FileAttributes.ReadOnly);
         var dism = new DismClient(ToolLocator.FindDism(), new ProcessRunner(), null,
             new(job, Path.Combine(job, "dism.log"), false));
@@ -148,15 +148,15 @@ public sealed class SetupInstallerTests
             await dism.RunAsync(CancellationToken.None, "/Mount-Image", $"/ImageFile:{working}",
                 $"/Index:{setup.Index}", $"/MountDir:{mount}", "/CheckIntegrity");
             SetupInstaller.ApplyLegacy(mount, _ => { });
-            var expected = File.ReadAllText(Path.Combine(mount, @"Windows\System32\winpeshl.ini"));
+            var expected = File.ReadAllText(Path.Combine(mount, "Windows", "System32", "winpeshl.ini"));
             Assert.Contains("%SYSTEMDRIVE%\\sources\\setup.exe", expected);
-            Assert.True(File.Exists(Path.Combine(mount, @"Windows\System32\wpeinit.exe")));
+            Assert.True(File.Exists(Path.Combine(mount, "Windows", "System32", "wpeinit.exe")));
             await dism.RunAsync(CancellationToken.None, "/Unmount-Image", $"/MountDir:{mount}", "/Commit", "/CheckIntegrity");
             attempted = false;
             attempted = true;
             await dism.RunAsync(CancellationToken.None, "/Mount-Image", $"/ImageFile:{working}",
                 $"/Index:{setup.Index}", $"/MountDir:{mount}", "/ReadOnly", "/CheckIntegrity");
-            Assert.Equal(expected, File.ReadAllText(Path.Combine(mount, @"Windows\System32\winpeshl.ini")));
+            Assert.Equal(expected, File.ReadAllText(Path.Combine(mount, "Windows", "System32", "winpeshl.ini")));
             Assert.Equal(indexes.Count, (await dism.GetImagesAsync(working, CancellationToken.None)).Count);
         }
         finally

@@ -10,7 +10,7 @@ namespace Tiny11Builder.Core.Tests;
 [SupportedOSPlatform("windows")]
 public sealed class MicrosoftToolTrustTests(ITestOutputHelper output)
 {
-    [Fact]
+    [WindowsFact]
     public void A_catalog_only_Microsoft_system_file_is_not_treated_as_unsigned()
     {
         var path = Path.Combine(Environment.SystemDirectory, "whoami.exe");
@@ -20,14 +20,14 @@ public sealed class MicrosoftToolTrustTests(ITestOutputHelper output)
         ToolLocator.Validate(path, "whoami.exe");
     }
 
-    [Fact]
+    [WindowsFact]
     public void Installed_inbox_DISM_and_its_complete_provider_root_are_trusted()
     {
-        var dism = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), @"System32\dism.exe");
+        var dism = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "System32", "dism.exe");
         ToolLocator.Validate(dism, "dism.exe");
     }
 
-    [Fact]
+    [WindowsFact]
     public void Installed_arm64_ADK_Microsoft_Windows_Kits_publisher_and_timestamp_are_accepted_when_present()
     {
         var dism = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
@@ -42,7 +42,7 @@ public sealed class MicrosoftToolTrustTests(ITestOutputHelper output)
         ToolLocator.Validate(dism, "dism.exe");
     }
 
-    [Theory]
+    [WindowsTheory]
     [InlineData("Microsoft Corporation", "CN=Microsoft Corporation, O=Microsoft Corporation, C=US", true)]
     [InlineData("Microsoft Windows", "CN=Microsoft Windows, O=Microsoft Corporation, C=US", true)]
     [InlineData("Microsoft Windows Kits Publisher", "CN=Microsoft Windows Kits Publisher, O=Microsoft Corporation, C=US", true)]
@@ -55,7 +55,7 @@ public sealed class MicrosoftToolTrustTests(ITestOutputHelper output)
         Assert.Equal(accepted, MicrosoftToolTrust.IsMicrosoftPublisher(publisher, subject));
     }
 
-    [Theory]
+    [WindowsTheory]
     [InlineData(0, true)]
     [InlineData(1, false)]
     [InlineData(unchecked((int)0x800B0101), false)]
@@ -69,7 +69,7 @@ public sealed class MicrosoftToolTrustTests(ITestOutputHelper output)
         Assert.Equal(0, MicrosoftToolTrust.CacheOnlyUrlRetrieval & 0x800);
     }
 
-    [Theory]
+    [WindowsTheory]
     [InlineData("dism.exe")]
     [InlineData("oscdimg.exe")]
     public void Arbitrary_unsigned_tools_are_not_a_trust_fallback_or_a_pinned_oscdimg_exception(string filename)
@@ -85,7 +85,7 @@ public sealed class MicrosoftToolTrustTests(ITestOutputHelper output)
         else Assert.IsType<Win32Exception>(error);
     }
 
-    [Fact]
+    [WindowsFact]
     public void Modifying_a_catalog_member_changes_its_hash_and_is_not_accepted()
     {
         using var files = new IssueFixTestDirectory();
@@ -99,7 +99,7 @@ public sealed class MicrosoftToolTrustTests(ITestOutputHelper output)
         Assert.Contains(path, error.Message);
     }
 
-    [Fact]
+    [WindowsFact]
     public void A_different_Microsoft_signed_executable_renamed_to_DISM_is_not_the_expected_tool_resource()
     {
         using var files = new IssueFixTestDirectory();
@@ -110,7 +110,7 @@ public sealed class MicrosoftToolTrustTests(ITestOutputHelper output)
         Assert.Contains("resource", error.Message);
     }
 
-    [Fact]
+    [WindowsFact]
     public void A_trusted_executable_without_its_matching_provider_root_is_rejected()
     {
         using var files = new IssueFixTestDirectory();
@@ -130,7 +130,7 @@ public sealed class MicrosoftToolTrustTests(ITestOutputHelper output)
         Assert.Contains("incomplete", error.Message);
     }
 
-    [Fact]
+    [WindowsFact]
     public void The_installed_oscdimg_signature_or_existing_exact_hash_exception_still_works_when_present()
     {
         var path = ToolLocator.FindOscdimg();

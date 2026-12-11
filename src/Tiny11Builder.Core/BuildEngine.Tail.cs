@@ -171,7 +171,7 @@ public sealed partial class BuildEngine
         s.Stage("Setup image", s.Recipe.ShrinkBootImage ? "Rebuilding a smaller boot.wim from the stock Windows Setup image." : SetupInstaller.RequiresLegacy(s.Recipe) ?
             "Enabling the legacy Windows installer required by component-store removals." :
             "Applying hardware-requirement settings to the Windows Setup boot image.", token);
-        var bootWim = Path.Combine(s.Staging, @"sources\boot.wim");
+        var bootWim = Path.Combine(s.Staging, "sources", "boot.wim");
         // Edit a private copy. The staged original is replaced atomically only after the copy committed and validated,
         // so an interruption can never leave a half-edited boot.wim in the media.
         var privateDirectory = Path.Combine(s.Job.Directory, "setup");
@@ -330,7 +330,7 @@ public sealed partial class BuildEngine
             PathSafety.RejectReparsePoints(s.TemporaryIso);
             File.Delete(s.TemporaryIso);   // a leftover from an interrupted attempt is never reused
         }
-        var bios = Path.Combine(s.Staging, @"boot\etfsboot.com");
+        var bios = Path.Combine(s.Staging, "boot", "etfsboot.com");
         var efi = Path.Combine(s.Staging, s.EfiRelative);
         var boot = s.Image.Architecture == "x64" && File.Exists(bios) ?
             $"-bootdata:2#p0,e,b{bios}#pEF,e,b{efi}" : $"-bootdata:1#pEF,e,b{efi}";

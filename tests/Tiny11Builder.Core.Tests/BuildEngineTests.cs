@@ -17,15 +17,15 @@ public sealed class BuildEngineTests
     public async Task Pipeline_exports_selected_edition_uses_actual_build_and_keeps_source(int build, string arch, Compression compression)
     {
         using var fixture = new BuildFixture(build, arch);
-        var original = File.ReadAllBytes(Path.Combine(fixture.Source, @"sources\install.wim"));
+        var original = File.ReadAllBytes(Path.Combine(fixture.Source, "sources", "install.wim"));
         var result = await fixture.Engine.BuildAsync(fixture.Recipe with { Compression = compression }, null, CancellationToken.None);
         Assert.True(File.Exists(result.IsoPath));
         Assert.Equal(64, result.Sha256.Length);
         Assert.True(File.Exists(result.ReportPath));
-        Assert.Equal(original, File.ReadAllBytes(Path.Combine(fixture.Source, @"sources\install.wim")));
+        Assert.Equal(original, File.ReadAllBytes(Path.Combine(fixture.Source, "sources", "install.wim")));
         Assert.Contains(fixture.Runner.Calls, c => c.Contains("/Export-Image") && c.Contains("/SourceIndex:3"));
         Assert.Single(fixture.Runner.Calls, c => c.Contains("/Get-WimInfo") &&
-            c.Contains("/WimFile:" + Path.Combine(fixture.Source, @"sources\install.wim")));
+            c.Contains("/WimFile:" + Path.Combine(fixture.Source, "sources", "install.wim")));
         Assert.Contains(fixture.Runner.Calls, c => c.Contains("/Export-Image") && c.Contains("/SourceIndex:1") &&
             c.Any(a => a.EndsWith(compression == Compression.Recovery ? "install.esd" : "install.wim")));
         Assert.DoesNotContain(fixture.Runner.Calls, c => c.Contains("/ResetBase"));
@@ -65,7 +65,7 @@ public sealed class BuildEngineTests
         using var fixture = new BuildFixture();
         var actions = new[] { new ExpertAction(ImageItemKind.Service, "BootCriticalDriver", ExpertActionMode.Remove),
             new ExpertAction(ImageItemKind.ComponentPayload, "amd64_critical-component", ExpertActionMode.Remove) };
-        await fixture.Engine.BuildAsync(fixture.Recipe with { ExpertAcknowledged = true, ExpertActions = actions }, null, CancellationToken.None);
+        await fixture.Engine.BuildAsync(fixture.Recipe with { CoreAcknowledged = true, ExpertAcknowledged = true, ExpertActions = actions }, null, CancellationToken.None);
         Assert.Equal(actions, fixture.Operations.LastActions);
     }
 
@@ -170,7 +170,7 @@ public sealed class BuildEngineTests
         Assert.True(File.Exists(Path.Combine(failure.WorkDirectory, "checkpoint.discarded.json")));
         Assert.True(File.Exists(Path.Combine(failure.WorkDirectory, "build.log")));
         Assert.True(File.Exists(Path.Combine(failure.WorkDirectory, "recipe.json")));
-        Assert.True(File.Exists(Path.Combine(fixture.Source, @"sources\install.wim")));
+        Assert.True(File.Exists(Path.Combine(fixture.Source, "sources", "install.wim")));
     }
 
     [Fact]
@@ -204,15 +204,15 @@ internal sealed class BuildFixture : IDisposable
     public BuildFixture(int build = 29689, string architecture = "x64")
     {
         Directory.CreateDirectory(Path.Combine(Source, "sources"));
-        Directory.CreateDirectory(Path.Combine(Source, @"efi\microsoft\boot"));
+        Directory.CreateDirectory(Path.Combine(Source, "efi", "microsoft", "boot"));
         Directory.CreateDirectory(Path.Combine(Source, "boot"));
         var header = new byte[64];
         "MSWIM\0\0\0"u8.CopyTo(header);
         BitConverter.GetBytes(0x00040082u).CopyTo(header, 16);
-        File.WriteAllBytes(Path.Combine(Source, @"sources\install.wim"), header);
-        File.WriteAllBytes(Path.Combine(Source, @"sources\boot.wim"), FakeWim.Create(images: 2, seed: 4));
-        File.WriteAllBytes(Path.Combine(Source, @"efi\microsoft\boot\efisys.bin"), [7]);
-        File.WriteAllBytes(Path.Combine(Source, @"boot\etfsboot.com"), [8]);
+        File.WriteAllBytes(Path.Combine(Source, "sources", "install.wim"), header);
+        File.WriteAllBytes(Path.Combine(Source, "sources", "boot.wim"), FakeWim.Create(images: 2, seed: 4));
+        File.WriteAllBytes(Path.Combine(Source, "efi", "microsoft", "boot", "efisys.bin"), [7]);
+        File.WriteAllBytes(Path.Combine(Source, "boot", "etfsboot.com"), [8]);
         Recipe = new() { SourcePath = Source, ImageIndex = 3, WorkspacePath = Path.Combine(Root, "workspace"),
             OutputPath = Path.Combine(Root, "output.iso"), DismPath = @"C:\mock\dism.exe",
             OscdimgPath = @"C:\mock\oscdimg.exe", SelectedOptions = ["copilot-app", "cleanup"] };
@@ -269,9 +269,9 @@ internal sealed class FakeRunner(int build, string architecture, List<string> ev
             if (mountedImage.EndsWith("boot.wim", StringComparison.OrdinalIgnoreCase))
             {
                 Directory.CreateDirectory(Path.Combine(mount, "sources"));
-                Directory.CreateDirectory(Path.Combine(mount, @"Windows\System32\config"));
-                File.WriteAllText(Path.Combine(mount, @"sources\setup.exe"), "classic Setup fixture");
-                File.WriteAllText(Path.Combine(mount, @"Windows\System32\config\SYSTEM"), "fixture");
+                Directory.CreateDirectory(Path.Combine(mount, "Windows", "System32", "config"));
+                File.WriteAllText(Path.Combine(mount, "sources", "setup.exe"), "classic Setup fixture");
+                File.WriteAllText(Path.Combine(mount, "Windows", "System32", "config", "SYSTEM"), "fixture");
             }
         }
         if (args.Contains("/Unmount-Image") && args.Contains("/Commit") && FailCommit)

@@ -73,9 +73,8 @@ The six-step wizard provides:
   [Winpeshl.ini](https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/winpeshlini-reference-launching-an-app-when-winpe-starts);
   it is not an in-place upgrade workaround.
   Version 0.2.0 also requests interactive product-key UI in the legacy
-  answer file without inserting a key. If a Core ISO made by 0.1.x fails
-  with "Windows cannot read the <ProductKey> setting from the unattend
-  answer file", rebuild from the original Windows media with 0.2.0 and
+  answer file without inserting a key. All Core ISOs made by 0.1.x must be rebuilt.
+  Rebuild from the original Windows media with the hardened rewrite and
   recreate the installation USB from that new output. Updating the app
   does not modify an already-created ISO or USB. The fix is in the media,
   not a VM-only DVD-disconnection workaround; Windows licensing and
@@ -505,8 +504,8 @@ open `Tiny11Builder.exe`; copying just the EXE is not sufficient.
 
 The current app version is **0.2.0**. Packages are unsigned,
 not Microsoft-certified Windows images. Review [NOTICE.md](../NOTICE.md) before
-public redistribution: this upstream checkout has no standalone license file,
-and this rewrite does not assign a license to someone else's source.
+public redistribution. The native rewrite is MIT licensed under LICENSE;
+NOTICE.md remains unchanged and upstream material retains its existing terms.
 The existing `origin` points to this fork; the original project is linked from
 the README and NOTICE.md for attribution. Nothing in the packaging script pushes code.
 
@@ -845,3 +844,29 @@ Thank you!
 
 **[Patreon](http://patreon.com/ntdev) | [PayPal](http://paypal.me/ntdev2) | [Ko-fi](http://ko-fi.com/ntdev)**
 Thanks for trying it and let me know how you like it!
+
+## Fork safety and CI policy
+
+- This fork publishes no binaries and never creates GitHub Releases. Successful
+  CI packaging uploads verification archives, their SHA-256 files, LICENSE and
+  NOTICE.md. Both notices are also inside each archive.
+- Before any StartComponentCleanup or ResetBase, query pending package and feature
+  states and check pending.xml/reboot.xml. Core and irreversible payload builds
+  refuse pending or unreadable servicing state. Serviceable builds skip cleanup
+  with a warning. Pending files are never deleted, renamed or reverted.
+- Custom direct payload removal requires both advanced-risk and Core consent.
+  The shared BuildPlan exposes irreversible actions, pending-check requirements,
+  EFI risk and warnings in review and plan JSON.
+- EFI and boot binaries are left untouched. A payload containing them is retained
+  with a Secure Boot warning, including nested WinSxS copies. No binary patching,
+  resigning or Secure Boot compatibility certification is performed.
+- Insider/Canary/Preview metadata or an unknown build requires matching DISM
+  major, minor and build numbers. A newer but different build is refused.
+- All 0.1.x Core ISOs must be rebuilt from original media. The legacy answer file
+  emits `<ProductKey><WillShowUI>Always</WillShowUI></ProductKey>` without a Key
+  value. WillShowUI is a child element in Microsoft's Unattend schema, not an
+  attribute. Updating the app does not repair an existing ISO or USB.
+
+Windows-native tests run on Windows. Linux CI runs the portable BuildPlan,
+Compatibility and hardening tests using net8.0; filesystem paths use the host
+separator. These unit checks do not prove a real DISM build, ISO boot or install.
