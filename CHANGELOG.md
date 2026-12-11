@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.3.0
 
 - The CLI has three new commands.
 - The `inspect` command checks a recipe.

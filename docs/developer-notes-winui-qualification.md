@@ -86,3 +86,10 @@ from these notes.
   Windows) is still owed. Exact target still to qualify: Windows 11
   24H2 or newer, x64, from official Microsoft media. No ARM64 or other
   Windows build is qualified by this batch.
+
+## Release v0.3.0
+
+- Release base: winui-preview at its live head when this branch was cut (merge e567535, which follows the qualification merge db9dbdd).
+- Version source: src/Tiny11Builder.App/Tiny11Builder.App.csproj, set to 0.3.0. No remote tags existed; the app version was 0.2.0, so 0.3.0 is the next minor.
+- Release mechanics: source-only. The release is a tag plus release notes. No binaries, no Microsoft media, and no ADK tools are attached, per NOTICE.md.
+- Still Unverified: the disposable Windows VM proof (official-media build, ISO boot, install, retained-feature checks) for Windows 11 24H2 or newer, x64. No other build or architecture is qualified.
