@@ -52,7 +52,8 @@ jobs:
             "$env:ProgramFiles\Inno Setup 6\ISCC.exe"
           ) | Where-Object { Test-Path $_ } | Select-Object -First 1
           if (!$iscc) { $iscc = (Get-Command ISCC.exe -ErrorAction Stop).Source }
-          & $iscc "/DSourceDir=$env:INNER_DIR" "/DAppVersion=$env:APP_VERSION" packaging\Tiny11Builder.iss
+          $sourceDir = Join-Path $env:GITHUB_WORKSPACE $env:INNER_DIR
+          & $iscc "/DSourceDir=$sourceDir" "/DAppVersion=$env:APP_VERSION" packaging\Tiny11Builder.iss
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed." }
           if (!(Test-Path "artifacts\release\Tiny11Builder-Setup-$env:APP_VERSION.exe")) { throw "The installer file is missing." }
 
