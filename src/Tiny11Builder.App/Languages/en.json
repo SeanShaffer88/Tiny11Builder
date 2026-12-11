@@ -113,6 +113,7 @@
     "Review.LocalAccount": "LOCAL OOBE  {0} (best effort)",
     "Review.RemoveDisable": "REMOVE / DISABLE",
     "Review.UnselectedKept": "UNSELECTED ITEMS ARE KEPT.",
+    "Review.Kept": "KEPT",
     "Review.CoreWarning": "CORE: irreversible component pruning, WinRE removed, Update and Defender disabled. Install optional features and updates now, not after creation.",
     "Review.ExpertWarning": "EXPERT: dependencies are not resolved. Protected and boot-critical removals may produce an unbootable image.",
     "Review.PolicyWarning": "Policies may be ignored by a particular Windows build/edition or changed by updates. VM boot validation is required.",

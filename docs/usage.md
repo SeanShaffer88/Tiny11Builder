@@ -474,6 +474,9 @@ declining means the app does not start. This is embedded in the executable,
 not an optional restart button or a UAC bypass. Launch `Tiny11Builder.exe`, not
 the managed DLL. Builds still require explicit confirmation and risk
 acknowledgements. File/folder pickers work in elevated apps.
+The command-line tool is different: `recipe-info`, `inspect` and `plan` need no
+administrator rights and never elevate, download, mount or write. Only the CLI
+`build` command needs administrator rights, like the app.
 
 ## GitHub source and release packages
 
@@ -504,8 +507,8 @@ The current app version is **0.2.0**. Packages are unsigned,
 not Microsoft-certified Windows images. Review [NOTICE.md](../NOTICE.md) before
 public redistribution: this upstream checkout has no standalone license file,
 and this rewrite does not assign a license to someone else's source.
-The existing `origin` points to the upstream project; choose your own GitHub
-repository or fork before pushing. Nothing in the packaging script pushes code.
+The existing `origin` points to this fork; the original project is linked from
+the README and NOTICE.md for attribution. Nothing in the packaging script pushes code.
 
 The default workspace is **`C:\tiny11`**, with output ISOs there as well.
 Use an **NTFS workspace** with free space at least **twice the source ISO's
@@ -590,6 +593,35 @@ locked jobs and completed jobs. If saved progress exists, the UI offers
 Recovery only addresses that job's mount and staging
 directories; it never uses global DISM mount cleanup and preserves the source,
 logs, recipe and existing output.
+
+## Command line
+
+The console tool shares one recipe validation and plan path with the app: the
+Core `BuildPlan`. The review screen in the app and the `plan` command render the
+same removed and kept groups for a recipe.
+
+```powershell
+dotnet run --project src/Tiny11Builder.Cli -- recipe-info path\to\recipe.json
+dotnet run --project src/Tiny11Builder.Cli -- inspect path\to\recipe.json
+dotnet run --project src/Tiny11Builder.Cli -- plan path\to\recipe.json
+dotnet run --project src/Tiny11Builder.Cli -- build path\to\recipe.json
+```
+
+- `recipe-info` prints the original read-only JSON summary. It stays compatible.
+- `inspect` validates the recipe and adds read-only checks: whether the source
+  path exists and whether each listed update package exists, in recipe order.
+- `plan` prints the full plan as JSON: every removed group, every kept group,
+  the expert actions, the update package names in order, and whether Windows
+  Update, Defender, the recovery image and normal activation are kept.
+- `build` runs the same build and report flow as the app, on this PC only.
+  Progress goes to standard error; the result JSON (ISO path, SHA-256 and
+  report path) goes to standard output. A failed or cancelled build exits
+  nonzero and never reports success for incomplete output.
+
+`recipe-info`, `inspect` and `plan` need no administrator rights. They do not
+elevate, download, mount or write. `build` needs administrator rights and the
+same compatible image tools as the app. Exit code 1 means the recipe or build
+failed; 2 means the command was invalid.
 
 ## Tests
 

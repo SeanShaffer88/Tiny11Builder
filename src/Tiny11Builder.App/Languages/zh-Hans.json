@@ -113,6 +113,7 @@
     "Review.LocalAccount": "本地账户设置 {0}（尽力而为，不保证生效）",
     "Review.RemoveDisable": "移除／禁用",
     "Review.UnselectedKept": "未选择的项目将被保留。",
+    "Review.Kept": "保留",
     "Review.CoreWarning": "CORE：不可逆地裁剪组件文件、移除 WinRE，并禁用更新和 Defender。请在创建映像前集成所需的可选功能和更新，创建后无法再添加。",
     "Review.ExpertWarning": "高级移除：不会自动处理依赖关系。移除受保护或启动所需的组件可能导致映像无法启动。",
     "Review.PolicyWarning": "某些 Windows 版本可能忽略这些策略，更新也可能更改策略。必须在虚拟机中验证映像能否启动。",

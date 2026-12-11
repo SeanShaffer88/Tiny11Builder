@@ -1222,10 +1222,16 @@ public sealed partial class MainWindow : Window
         text.AppendLine();
         text.AppendLine(UpdatePackagesSummary(recipe));
         text.AppendLine();
+        // The review renders the shared Core plan, so it lists exactly the groups the
+        // engine will remove and exactly the groups it will keep: the same plan the
+        // CLI plan command prints for this recipe.
+        var plan = BuildPlan.Create(recipe);
         text.AppendLine(UiText.Get("Review.RemoveDisable"));
-        foreach (var option in options.Where(option => option.Selected)) text.AppendLine("  " + option.Title);
-        foreach (var action in recipe.ExpertActions) text.AppendLine($"  {action.Mode} {action.Kind}: {action.Identity}");
+        foreach (var item in plan.Removed) text.AppendLine("  " + item.Title);
+        foreach (var action in plan.ExpertActions) text.AppendLine($"  {action.Mode} {action.Kind}: {action.Identity}");
         text.AppendLine();
+        text.AppendLine(UiText.Get("Review.Kept"));
+        foreach (var item in plan.Kept) text.AppendLine("  " + item.Title);
         text.AppendLine(UiText.Get("Review.UnselectedKept"));
         if (recipe.Flavor == BuildFlavor.Core) text.AppendLine(UiText.Get("Review.CoreWarning"));
         if (recipe.ExpertActions.Length > 0) text.AppendLine(UiText.Get("Review.ExpertWarning"));
