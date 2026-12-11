@@ -5,12 +5,12 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 $dll = Join-Path $PSScriptRoot '../src/Tiny11Builder.Cli/bin/Release/net8.0/Tiny11Builder.Cli.dll'
 $recipe = Join-Path ([IO.Path]::GetTempPath()) ("tiny11-recipe-test-" + [guid]::NewGuid() + ".json")
 
-function Read-RecipeSummary {
+function Read-RecipeSummary { param([string]$Command = 'recipe-info')
     $start = [Diagnostics.ProcessStartInfo]::new('dotnet')
     $start.UseShellExecute = $false
     $start.RedirectStandardOutput = $true
     $start.RedirectStandardError = $true
-    foreach ($arg in @($dll, 'recipe-info', $recipe)) { $start.ArgumentList.Add($arg) }
+    foreach ($arg in @($dll, $Command, $recipe)) { $start.ArgumentList.Add($arg) }
     $process = [Diagnostics.Process]::Start($start)
     try {
         $stdout = $process.StandardOutput.ReadToEndAsync()
@@ -35,12 +35,23 @@ try {
         $good.Output -match 'private-' -or [IO.File]::ReadAllText($recipe) -ne $sample) {
         throw 'Recipe summary leaked a path or changed the input.'
     }
+    $planned = Read-RecipeSummary 'plan'
+    if ($planned.Exit -ne 0 -or $planned.Error) { throw 'Plan did not succeed.' }
+    $plan = ($planned.Output | ConvertFrom-Json).plan
+    if ($plan.mode -ne 'Custom' -or $null -eq $plan.keeps_windows_update -or
+        $null -eq $plan.keeps_activation -or $planned.Output -match 'private-' -or
+        [IO.File]::ReadAllText($recipe) -ne $sample) { throw 'Plan leaked a path or changed the input.' }
+    $inspected = Read-RecipeSummary 'inspect'
+    if ($inspected.Exit -ne 0 -or $inspected.Error) { throw 'Inspection did not succeed.' }
+    $inspect = $inspected.Output | ConvertFrom-Json
+    if (-not $inspect.offline_only -or $inspect.source_exists -or
+        [IO.File]::ReadAllText($recipe) -ne $sample) { throw 'Inspection changed the input.' }
     [IO.File]::WriteAllText($recipe, '{malformed')
     $bad = Read-RecipeSummary
     if ($bad.Exit -ne 1 -or $bad.Output -or -not $bad.Error -or [IO.File]::ReadAllText($recipe) -ne '{malformed') {
         throw 'Malformed input was not rejected safely.'
     }
-    Write-Output 'PASS read-only recipe summary and malformed input'
+    Write-Output 'PASS read-only recipe summary, plan, inspection and malformed input'
 }
 finally {
     if (Test-Path -LiteralPath $recipe -PathType Leaf) { Remove-Item -LiteralPath $recipe }

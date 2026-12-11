@@ -51,13 +51,20 @@ Your original source media is left unchanged.
 
 These steps describe the experimental Windows interface. There is no published binary for this fork.
 
-1. **Download and extract the whole ZIP.** Choose **x64** for Intel/AMD PCs or
-   **ARM64** for Windows on ARM.
-2. **Open `Tiny11Builder.exe`.** Approve the administrator prompt.
-3. **Choose your Windows image and what to keep.** Download an official image
+1. **Get the source.** Clone this repository or download its source ZIP from
+   GitHub. This fork publishes no binaries, so there is no app ZIP to extract.
+2. **Build the app from source** with the .NET 8 SDK:
+
+   ```powershell
+   dotnet publish .\src\Tiny11Builder.App\Tiny11Builder.App.csproj -c Release -r win-x64 -p:Platform=x64 -o .\artifacts\Tiny11Builder-x64
+   ```
+
+   Use `-r win-arm64 -p:Platform=ARM64` on Windows on ARM.
+3. **Open the built `Tiny11Builder.exe`.** Approve the administrator prompt.
+4. **Choose your Windows image and what to keep.** Download an official image
    in the app or select your own, review your choices, then build your ISO.
 
-The app includes its .NET runtime. For image-tool requirements and a full
+The built app includes its .NET runtime. For image-tool requirements and a full
 walkthrough, see the [usage guide](docs/usage.md).
 
 ## Pick a starting point
@@ -148,19 +155,36 @@ The original PowerShell builders remain in this repository.
 <details>
 <summary>Build, tests and automation</summary>
 
-## Command line: inspect a recipe
+## Command line
 
-Build the console tool from source with the .NET 8 SDK. It does not need
-administrator rights.
+Build the console tool from source with the .NET 8 SDK.
 
 ```powershell
 dotnet run --project src/Tiny11Builder.Cli -- recipe-info path\to\recipe.json
+dotnet run --project src/Tiny11Builder.Cli -- inspect path\to\recipe.json
+dotnet run --project src/Tiny11Builder.Cli -- plan path\to\recipe.json
+dotnet run --project src/Tiny11Builder.Cli -- build path\to\recipe.json
 ```
 
-The tool checks the saved recipe and prints a JSON summary without exposing
-local file paths. It does not check whether source media is compatible or
-present, run image tools, build an ISO, mount anything, or modify your PC.
-Exit code 1 means the recipe could not be read or validated; 2 means the
-command was invalid.
+`recipe-info`, `inspect` and `plan` do not need administrator rights.
+They do not elevate, download, mount, write, or modify your PC, and they do
+not expose local file paths. `recipe-info` prints the original JSON summary.
+`inspect` also reports whether the source and each update package exist.
+`plan` prints the same removed and kept groups the app review screen shows,
+in the order the updates will be applied. `build` runs a local build with
+the same engine and report as the app; it needs administrator rights.
+Exit code 1 means the recipe or build failed; 2 means the command was invalid.
+
+## Tested platforms and limits
+
+- The Core library and the console tool build and run on any platform with
+  the .NET 8 SDK. Their plan and inspection commands are tested headlessly.
+- The app and real image builds need Windows 10 2004 or newer, DISM, and
+  oscdimg. Image builds run on Windows only.
+- A build from official Microsoft media, a VM boot, an install, and checks of
+  the kept features need a Windows test machine. A compile is not that proof.
+  It does not qualify another Windows build or another architecture.
+- Tiny11 keeps Windows Update, Defender, recovery, and normal activation.
+  Tiny11 Core removes or disables them. Use Core for test VMs only.
 
 </details>
