@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.3.1
+
+- A release workflow now builds the release files.
+- The release ships one installer. The installer is an `.exe` file.
+- The installer installs the app for the current user.
+- The release also ships one portable `.zip` file.
+- The portable file holds the same app files as the installer.
+- `SHA256SUMS.txt` lists the hash of each release file.
+- The release ships x64 files only.
+- The publish step creates the release or updates it. It never fails on a release that exists.
+- The README now names the installer and the portable file.
+
 ## v0.3.0
 
 - The CLI has three new commands.
