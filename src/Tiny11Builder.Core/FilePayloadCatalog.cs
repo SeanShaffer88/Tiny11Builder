@@ -13,6 +13,19 @@ public static class FilePayloadCatalog
         @"Program Files (x86)\Common Files", @"Program Files\Common Files"
     ];
 
+    internal static bool IsBootBinaryPath(string path)
+    {
+        var normalized = path.Replace('/', '\\').TrimEnd('\\');
+        return normalized.EndsWith(".efi", StringComparison.OrdinalIgnoreCase) ||
+            normalized.Equals(@"Windows\Boot", StringComparison.OrdinalIgnoreCase) ||
+            normalized.StartsWith(@"Windows\Boot\", StringComparison.OrdinalIgnoreCase) ||
+            normalized.Equals(@"Windows\System32\Boot", StringComparison.OrdinalIgnoreCase) ||
+            normalized.StartsWith(@"Windows\System32\Boot\", StringComparison.OrdinalIgnoreCase) ||
+            normalized.EndsWith(@"\bootmgr", StringComparison.OrdinalIgnoreCase) ||
+            normalized.EndsWith(@"\winload.exe", StringComparison.OrdinalIgnoreCase) ||
+            normalized.EndsWith(@"\winresume.exe", StringComparison.OrdinalIgnoreCase);
+    }
+
     public static bool IsValidPath(string path)
     {
         if (string.IsNullOrWhiteSpace(path) || path.Contains('/') || path.Contains(':') || Path.IsPathRooted(path))
@@ -24,7 +37,7 @@ public static class FilePayloadCatalog
         if (!new[] { "Windows", "Program Files", "Program Files (x86)", "ProgramData" }
                 .Contains(parts[0], StringComparer.OrdinalIgnoreCase)) return false;
         // The mount ownership marker and offline registry edits must remain valid throughout the build.
-        return !path.Equals(@"Windows\System32", StringComparison.OrdinalIgnoreCase) &&
+        return !IsBootBinaryPath(path) && !path.Equals(@"Windows\System32", StringComparison.OrdinalIgnoreCase) &&
             !path.Equals(@"Windows\System32\config", StringComparison.OrdinalIgnoreCase) &&
             !path.StartsWith(@"Windows\System32\config\", StringComparison.OrdinalIgnoreCase);
     }

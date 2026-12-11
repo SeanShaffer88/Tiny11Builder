@@ -90,7 +90,7 @@ public sealed class OfflineDataCleaner(Func<string, PendingAssessment>? assessPe
 
     internal static PendingAssessment AssessRegistryPending(string mount)
     {
-        var source = Path.Combine(mount, @"Windows\System32\config\SOFTWARE");
+        var source = Path.Combine(mount, "Windows", "System32", "config", "SOFTWARE");
         if (!ImageFileAccess.Exists(source)) return new(PendingState.Unknown, "The SOFTWARE hive is missing.");
         var directory = Path.Combine(Path.GetDirectoryName(mount)!, "pending-probe-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);

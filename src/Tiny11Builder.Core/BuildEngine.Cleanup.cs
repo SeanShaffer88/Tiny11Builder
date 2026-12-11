@@ -22,6 +22,23 @@ public sealed partial class BuildEngine
             s.Tracking.SkipStage(reason);
             return;
         }
+        if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("Checking offline servicing requires Windows.");
+        try
+        {
+            var scan = await PendingOperations.ScanAsync(s.Dism, s.Mount, token).ConfigureAwait(false);
+            if (scan.Pending.Count > 0)
+            {
+                if (BuildPlan.Create(s.Recipe).HasIrreversibleActions) throw Refuse(s, scan.Pending, null);
+                SkipUnverifiedCleanup(s, string.Join("; ", scan.Pending));
+                return;
+            }
+        }
+        catch (Exception error) when (error is InvalidDataException or DismCommandException)
+        {
+            if (BuildPlan.Create(s.Recipe).HasIrreversibleActions) throw;
+            SkipUnverifiedCleanup(s, "Pending operations could not be ruled out: " + error.Message);
+            return;
+        }
         try
         {
             await s.Dism.RunAsync(token, s.Recipe.Flavor == BuildFlavor.Core ?
@@ -37,6 +54,14 @@ public sealed partial class BuildEngine
             s.Warn("Component cleanup was skipped: " + PendingSkipReason);
             s.Tracking.SkipStage(PendingSkipReason);
         }
+    }
+
+    private static void SkipUnverifiedCleanup(BuildSession s, string evidence)
+    {
+        s.CleanupDeferredForPending = true;
+        var reason = "Superseded component cleanup was skipped. " + evidence + ". Pending files are retained for first boot.";
+        s.Warn(reason);
+        s.Tracking.SkipStage(reason);
     }
 
     private static IReadOnlyList<string> OriginalFileOptions(BuildSession s)

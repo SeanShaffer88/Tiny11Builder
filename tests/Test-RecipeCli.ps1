@@ -46,6 +46,21 @@ try {
     $inspect = $inspected.Output | ConvertFrom-Json
     if (-not $inspect.offline_only -or $inspect.source_exists -or
         [IO.File]::ReadAllText($recipe) -ne $sample) { throw 'Inspection changed the input.' }
+    if ($plan.has_irreversible_actions -or $plan.may_affect_efi_binaries -or $plan.warnings.Count) {
+        throw 'Empty Custom plan incorrectly reports irreversible or EFI changes.'
+    }
+    [IO.File]::WriteAllText($recipe, '{"SchemaVersion":1,"Mode":"Custom","Flavor":"Core","CoreAcknowledged":true}')
+    foreach ($command in @('plan', 'inspect')) {
+        $core = Read-RecipeSummary $command
+        if ($core.Exit -ne 0 -or $core.Error) { throw "Core $command failed." }
+        $corePlan = ($core.Output | ConvertFrom-Json).plan
+        if (-not $corePlan.has_irreversible_actions -or -not $corePlan.requires_pending_operations_check -or
+            -not $corePlan.may_affect_efi_binaries -or ($corePlan.warnings -join ' ') -notmatch 'Secure Boot') {
+            throw "Core $command omitted shared safety warnings."
+        }
+    }
+    [IO.File]::WriteAllText($recipe, '{"SchemaVersion":1,"Flavor":"Core"}')
+    if ((Read-RecipeSummary 'plan').Exit -ne 1) { throw 'Unacknowledged Core plan was accepted.' }
     [IO.File]::WriteAllText($recipe, '{malformed')
     $bad = Read-RecipeSummary
     if ($bad.Exit -ne 1 -or $bad.Output -or -not $bad.Error -or [IO.File]::ReadAllText($recipe) -ne '{malformed') {

@@ -240,7 +240,7 @@ public sealed class PublicationTests
         fixture.Runner.OnCommand = args =>
         {
             if (held is not null || args.Count == 0 || !args[^1].EndsWith("output.iso", StringComparison.Ordinal) || !args.Contains("-m")) return;
-            held = new FileStream(Path.Combine(Path.GetDirectoryName(args[^1])!, @"media\boot\etfsboot.com"), FileMode.Open, FileAccess.Read, FileShare.None);
+            held = new FileStream(Path.Combine(Path.GetDirectoryName(args[^1])!, "media", "boot", "etfsboot.com"), FileMode.Open, FileAccess.Read, FileShare.None);
         };
         try
         {
@@ -275,7 +275,7 @@ public sealed class PublicationTests
         using var fixture = new BuildFixture();
         var result = await fixture.Engine.BuildAsync(fixture.Recipe with { KeepWorkingFiles = true }, null, CancellationToken.None);
         Assert.True(File.Exists(Path.Combine(result.WorkDirectory, "working.wim")));
-        Assert.True(File.Exists(Path.Combine(result.WorkDirectory, @"media\sources\install.esd")));
+        Assert.True(File.Exists(Path.Combine(result.WorkDirectory, "media", "sources", "install.esd")));
         Assert.False(JobCheckpoint.Exists(result.WorkDirectory));
     }
 

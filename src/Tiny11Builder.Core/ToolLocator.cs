@@ -28,8 +28,8 @@ public static class ToolLocator
 
     public static string FindDism(Action<string>? log)
     {
-        var system = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), @"System32\dism.exe");
-        var adk = Path.Combine(AdkDirectory, @"DISM\dism.exe");
+        var system = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "System32", "dism.exe");
+        var adk = Path.Combine(AdkDirectory, "DISM", "dism.exe");
         return SelectDism([system, adk], path =>
         {
             Validate(path, "dism.exe");
@@ -65,7 +65,7 @@ public static class ToolLocator
     }
     public static string FindOscdimg()
     {
-        var path = Path.Combine(AdkDirectory, @"Oscdimg\oscdimg.exe");
+        var path = Path.Combine(AdkDirectory, "Oscdimg", "oscdimg.exe");
         return File.Exists(path) ? path : "";
     }
     public static Version VersionOf(string path)
@@ -76,7 +76,7 @@ public static class ToolLocator
     public static Version ServicingVersionOf(string dism)
     {
         var directory = Path.GetDirectoryName(PathSafety.Full(dism))!;
-        var core = new[] { Path.Combine(directory, "dismcore.dll"), Path.Combine(directory, @"Dism\dismcore.dll") }
+        var core = new[] { Path.Combine(directory, "dismcore.dll"), Path.Combine(directory, "Dism", "dismcore.dll") }
             .FirstOrDefault(File.Exists);
         var api = Path.Combine(directory, "DismApi.dll");
         return ResolveServicingVersion(VersionOf(dism), File.Exists(api) ? VersionOf(api) : null,
@@ -153,15 +153,22 @@ public static class ToolLocator
     {
         if (!SupportsServicing(version, image))
             throw new ServicingToolsRequiredException(
-                $"Image build {image.Version.Build} needs servicing base {ServicingBase(image.Version.Build)}; installed tools are {version}. " +
+                $"Image build {image.Version.Build} needs {(RequiresExactServicingBuild(image) ? "an exact matching DISM build" : "servicing base " + ServicingBase(image.Version.Build))}; installed tools are {version}. " +
                 "Install current Windows ADK Deployment Tools and servicing updates, then reopen; the app detects them automatically. " +
                 "Windows 10 can stay installed.");
     }
 
+    internal static bool RequiresExactServicingBuild(WindowsImage image) =>
+        image.Version.Build is not (22621 or 22631 or 26100 or 26200 or 26300) ||
+        new[] { "Insider", "Canary", "Preview", "Dev Channel" }.Any(marker =>
+            (image.Name + " " + image.Description).Contains(marker, StringComparison.OrdinalIgnoreCase));
+
     internal static bool SupportsServicing(Version version, WindowsImage image) =>
-        version.Major > image.Version.Major || version.Major == image.Version.Major &&
-        (version.Minor > image.Version.Minor || version.Minor == image.Version.Minor &&
-            ServicingBase(version.Build) >= ServicingBase(image.Version.Build));
+        RequiresExactServicingBuild(image)
+            ? version.Major == image.Version.Major && version.Minor == image.Version.Minor && version.Build == image.Version.Build
+            : version.Major > image.Version.Major || version.Major == image.Version.Major &&
+              (version.Minor > image.Version.Minor || version.Minor == image.Version.Minor &&
+                  ServicingBase(version.Build) >= ServicingBase(image.Version.Build));
 
     public static bool SupportsServicing(string dism, WindowsImage image) => SupportsServicing(ServicingVersionOf(dism), image);
 }

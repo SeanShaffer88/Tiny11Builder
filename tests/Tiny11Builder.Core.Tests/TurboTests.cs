@@ -37,8 +37,8 @@ public sealed class TurboTests(ITestOutputHelper output)
     {
         using var fixture = new BuildFixture();
         var mount = NativeTests.CreateOwnedMount(fixture.Root);
-        var keep = Path.Combine(mount, @"Windows\System32\shared-runtime.dll");
-        var removable = Path.Combine(mount, @"Windows\WinSxS\amd64_unused-component");
+        var keep = Path.Combine(mount, "Windows", "System32", "shared-runtime.dll");
+        var removable = Path.Combine(mount, "Windows", "WinSxS", "amd64_unused-component");
         Directory.CreateDirectory(removable);
         File.WriteAllText(keep, "shared fixture");
         var link = Path.Combine(removable, "shared-runtime.dll");
@@ -75,7 +75,7 @@ public sealed class TurboTests(ITestOutputHelper output)
     {
         using var fixture = new BuildFixture();
         var mount = NativeTests.CreateOwnedMount(fixture.Root);
-        var directory = Path.Combine(mount, @"Windows\WinSxS", "amd64_payload_" + new string('a', 110));
+        var directory = Path.Combine(mount, "Windows", "WinSxS", "amd64_payload_" + new string('a', 110));
         Directory.CreateDirectory(directory);
         var file = Path.Combine(directory, new string('b', 110) + ".dll");
         File.WriteAllText(file, "offline payload");

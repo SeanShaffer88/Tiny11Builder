@@ -44,7 +44,7 @@ public static class SetupInstaller
         ImageFileAccess.ValidateFile(program);
         if (new FileInfo(program).Length == 0)
             throw new InvalidDataException("The legacy installer in the Windows Setup image is empty.");
-        var path = Path.Combine(mount, @"Windows\System32\winpeshl.ini");
+        var path = Path.Combine(mount, "Windows", "System32", "winpeshl.ini");
         PathSafety.RejectReparsePoints(Path.GetDirectoryName(path)!);
         if (File.Exists(path))
         {

@@ -108,7 +108,7 @@ public sealed class ResumeRefusalTests
         switch (kind)
         {
             case "modified": File.AppendAllText(Path.Combine(media, "autounattend.xml"), "<!-- edited -->"); break;
-            case "missing": File.Delete(Path.Combine(media, @"boot\etfsboot.com")); break;
+            case "missing": File.Delete(Path.Combine(media, "boot", "etfsboot.com")); break;
             default: File.WriteAllText(Path.Combine(media, "rogue.txt"), "added after the checkpoint"); break;
         }
         await AssertRefusedAsync(fixture, job, fragment);
@@ -123,7 +123,7 @@ public sealed class ResumeRefusalTests
         {
             SetupState = SetupProgress.Replacing, EditedBootSha256 = Convert.ToHexString(SHA256.HashData([1, 2, 3]))
         });
-        Flip(Path.Combine(job.WorkDirectory, @"media\sources\boot.wim"), 300);
+        Flip(Path.Combine(job.WorkDirectory, "media", "sources", "boot.wim"), 300);
         await AssertRefusedAsync(fixture, job, "boot.wim");
     }
 
@@ -132,7 +132,7 @@ public sealed class ResumeRefusalTests
     {
         using var fixture = new BuildFixture();
         var job = await JobScenarios.FailAtIsoAsync(fixture);
-        File.WriteAllBytes(Path.Combine(job.WorkDirectory, @"media\sources\install.wim"), FakeWim.Create());
+        File.WriteAllBytes(Path.Combine(job.WorkDirectory, "media", "sources", "install.wim"), FakeWim.Create());
         await AssertRefusedAsync(fixture, job, "unexpected file");
     }
 
@@ -141,7 +141,7 @@ public sealed class ResumeRefusalTests
     {
         using var fixture = new BuildFixture();
         var job = await JobScenarios.FailAtIsoAsync(fixture);
-        Flip(Path.Combine(job.WorkDirectory, @"media\sources\install.esd"), 700);
+        Flip(Path.Combine(job.WorkDirectory, "media", "sources", "install.esd"), 700);
         await AssertRefusedAsync(fixture, job, "changed after the checkpoint");
     }
 
@@ -154,7 +154,7 @@ public sealed class ResumeRefusalTests
         var job = await JobScenarios.InterruptAtCommitAsync(fixture);
         var target = Path.Combine(fixture.Root, "outside.bin");
         File.WriteAllBytes(target, [1]);
-        var link = Path.Combine(job.WorkDirectory, @"media\boot\etfsboot.com");
+        var link = Path.Combine(job.WorkDirectory, "media", "boot", "etfsboot.com");
         File.Delete(link);
         File.CreateSymbolicLink(link, target);
         await AssertRefusedAsync(fixture, job, "reparse point");

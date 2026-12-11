@@ -16,18 +16,18 @@ public sealed class StockBootImageTests
     public async Task Stock_Setup_is_rebuilt_as_one_bootable_index_with_integrity_checks(int build, string arch)
     {
         using var fixture = new BuildFixture(build, arch);
-        var original = File.ReadAllBytes(Path.Combine(fixture.Source, @"sources\boot.wim"));
+        var original = File.ReadAllBytes(Path.Combine(fixture.Source, "sources", "boot.wim"));
         var result = await fixture.Engine.BuildAsync(fixture.Recipe with { Mode = BuildMode.Custom,
             ShrinkBootImage = true, KeepWorkingFiles = true }, null, CancellationToken.None);
         var export = Assert.Single(fixture.Runner.Calls, args => args.Contains("/Export-Image") && args.Contains("/Bootable"));
         Assert.Contains("/SourceIndex:2", export);
         Assert.Contains("/Compress:max", export);
         Assert.Contains("/CheckIntegrity", export);
-        var rebuilt = Path.Combine(result.WorkDirectory, @"media\sources\boot.wim");
+        var rebuilt = Path.Combine(result.WorkDirectory, "media", "sources", "boot.wim");
         var header = File.ReadAllBytes(rebuilt);
         Assert.Equal(1u, BitConverter.ToUInt32(header, 44));
         Assert.Equal(1u, BitConverter.ToUInt32(header, 120));
-        Assert.Equal(original, File.ReadAllBytes(Path.Combine(fixture.Source, @"sources\boot.wim")));
+        Assert.Equal(original, File.ReadAllBytes(Path.Combine(fixture.Source, "sources", "boot.wim")));
         using var report = JsonDocument.Parse(File.ReadAllText(result.ReportPath));
         Assert.True(report.RootElement.GetProperty("ShrinkBootImage").GetBoolean());
         Assert.True(report.RootElement.GetProperty("BootImageBytesBefore").GetInt64() > 0);
@@ -52,12 +52,12 @@ public sealed class StockBootImageTests
     public async Task A_failed_stock_export_does_not_replace_the_staged_boot_image()
     {
         using var fixture = new BuildFixture();
-        var original = File.ReadAllBytes(Path.Combine(fixture.Source, @"sources\boot.wim"));
+        var original = File.ReadAllBytes(Path.Combine(fixture.Source, "sources", "boot.wim"));
         var runner = new CommandResultRunner(fixture.Runner, args => args.Contains("/Bootable") ? new(5, "export refused") : null);
         var engine = new BuildEngine(runner, new FakeMediaFactory(), fixture.Registry, fixture.Operations, new FakeHost());
         var failure = await Assert.ThrowsAsync<BuildFailureException>(() => engine.BuildAsync(
             fixture.Recipe with { Mode = BuildMode.Custom, ShrinkBootImage = true }, null, CancellationToken.None));
-        Assert.Equal(original, File.ReadAllBytes(Path.Combine(failure.WorkDirectory, @"media\sources\boot.wim")));
+        Assert.Equal(original, File.ReadAllBytes(Path.Combine(failure.WorkDirectory, "media", "sources", "boot.wim")));
         Assert.False(File.Exists(fixture.Recipe.OutputPath));
     }
 
@@ -68,7 +68,7 @@ public sealed class StockBootImageTests
         if (string.IsNullOrEmpty(iso)) return;
         using var fixture = new BuildFixture();
         using var media = new MediaSourceFactory().Open(iso);
-        var source = Path.Combine(media.RootPath, @"sources\boot.wim");
+        var source = Path.Combine(media.RootPath, "sources", "boot.wim");
         var destination = Path.Combine(fixture.Root, "boot.wim");
         var runner = new ProcessRunner();
         var dism = new DismClient(ToolLocator.FindDism(), runner);

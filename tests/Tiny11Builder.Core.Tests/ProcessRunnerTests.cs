@@ -47,11 +47,11 @@ public sealed class ProcessRunnerTests : IDisposable
         string[] arguments = ["-NoProfile", "-NonInteractive", "-Command",
             "& { param($path) $b = [IO.File]::ReadAllBytes($path); $o = [Console]::OpenStandardOutput(); $o.Write($b, 0, $b.Length); $o.Flush() } '" + file + "'"];
         using var timeout = new CancellationTokenSource(Bound);
-        return await runner.RunAsync(Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"), arguments, lines,
+        return await runner.RunAsync(Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe"), arguments, lines,
             timeout.Token, finishOnCancellation: false);
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Decodes_the_CP866_bytes_DISM_writes_on_a_Russian_system_that_the_ANSI_default_turned_into_the_reported_mojibake()
     {
         var oem = ConsoleText.ForCodePage(866);
@@ -66,7 +66,7 @@ public sealed class ProcessRunnerTests : IDisposable
         Assert.Equal(label + NewLine, result.Output);
     }
 
-    [Theory]
+    [WindowsTheory]
     [InlineData(866, "Домашняя")]
     [InlineData(1251, "Домашняя")]
     [InlineData(936, "家庭版 中文")]
@@ -83,7 +83,7 @@ public sealed class ProcessRunnerTests : IDisposable
         Assert.Equal(text + NewLine, result.Output);
     }
 
-    [Theory]
+    [WindowsTheory]
     [InlineData("utf16le")]
     [InlineData("utf16be")]
     [InlineData("utf8")]
@@ -103,7 +103,7 @@ public sealed class ProcessRunnerTests : IDisposable
         Assert.Equal([text], lines);   // the mark itself is never part of the text
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Standard_error_is_decoded_the_same_way_as_standard_output()
     {
         var oem = ConsoleText.ForCodePage(866);
@@ -111,7 +111,7 @@ public sealed class ProcessRunnerTests : IDisposable
         Assert.Equal("ошибка Домашняя" + NewLine, result.Output);
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Bytes_that_are_not_valid_in_the_chosen_encoding_fail_the_run_instead_of_being_replaced_or_guessed()
     {
         // CP866 bytes read as UTF-8: the old behaviour showed replacement characters and carried on.
@@ -129,7 +129,7 @@ public sealed class ProcessRunnerTests : IDisposable
         Assert.DoesNotContain(lines, line => line.Contains('\uFFFD'));
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task A_character_cut_in_half_at_the_end_of_the_output_is_reported()
     {
         byte[] bytes = [.. "ok "u8.ToArray(), 0xD0];   // the first half of a two-byte UTF-8 letter
@@ -138,7 +138,7 @@ public sealed class ProcessRunnerTests : IDisposable
         Assert.IsType<DecoderFallbackException>(error.InnerException);
     }
 
-    [Fact]
+    [WindowsFact]
     public void The_default_is_the_system_OEM_code_page_chosen_explicitly_and_an_unavailable_one_is_an_error()
     {
         Assert.Equal((int)Native.GetOEMCP(), new ProcessRunner().OutputEncoding.CodePage);
@@ -153,7 +153,7 @@ public sealed class ProcessRunnerTests : IDisposable
         Assert.Equal("\uFFFD", ConsoleText.ForCodePage(65001).GetString([0x84]));   // the original is left as it was
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Lines_end_at_LF_CR_or_CRLF_so_every_progress_redraw_is_delivered_and_the_text_stays_whole()
     {
         var lines = new List<string>();
@@ -162,7 +162,7 @@ public sealed class ProcessRunnerTests : IDisposable
         Assert.Equal("one\r\ntwo\r\nthree\r\n\r\nfour\r\n", result.Output);
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task A_line_break_split_between_two_reads_is_still_one_line_break()
     {
         // About 1 MB of CRLF lines of varying length is read in many 4 KB pieces, so some piece ends between a CR and its LF.
@@ -175,7 +175,7 @@ public sealed class ProcessRunnerTests : IDisposable
         Assert.Equal("line 19999 " + new string('x', 19_999 % 97), lines[^1]);
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Both_pipes_are_drained_together_so_a_chatty_child_never_stalls()
     {
         var output = string.Concat(Enumerable.Repeat("out line 0123456789\r\n", 20_000));
@@ -193,7 +193,7 @@ public sealed class ProcessRunnerTests : IDisposable
         Assert.Equal(20_000, lines.Count(line => line.StartsWith("err line", StringComparison.Ordinal)));
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task A_failing_output_callback_does_not_stall_the_child_and_is_reported_after_it_finishes()
     {
         var bytes = Encoding.ASCII.GetBytes(string.Concat(Enumerable.Repeat("line of output\r\n", 30_000)));
@@ -206,7 +206,7 @@ public sealed class ProcessRunnerTests : IDisposable
         Assert.Equal(1, calls);   // a broken sink is called once, then the output is only drained
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task The_exit_code_and_arguments_with_spaces_and_Unicode_arrive_intact()
     {
         using var timeout = new CancellationTokenSource(Bound);
@@ -215,7 +215,7 @@ public sealed class ProcessRunnerTests : IDisposable
         Assert.Equal("", result.Output);
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Cancellation_lets_a_normal_command_finish_and_kills_only_one_that_asked_for_it()
     {
         using var cancelled = new CancellationTokenSource();
@@ -237,7 +237,7 @@ public sealed class ProcessRunnerTests : IDisposable
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new ProcessRunner().RunAsync(Cmd, ["/d", "/c", "exit"], null, already.Token));
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Real_DISM_output_for_a_Unicode_image_name_is_decoded_to_exactly_that_name()
     {
         if (!ToolLocator.IsAdministrator) return;   // capturing an image needs elevation; the tests above need none
@@ -248,7 +248,7 @@ public sealed class ProcessRunnerTests : IDisposable
         try
         {
             Directory.CreateDirectory(Path.Combine(work, "capture"));
-            await File.WriteAllTextAsync(Path.Combine(work, @"capture\readme.txt"), "synthetic image");
+            await File.WriteAllTextAsync(Path.Combine(work, "capture", "readme.txt"), "synthetic image");
             var wim = Path.Combine(work, "synthetic.wim");
             var dism = new DismClient(Path.Combine(Environment.SystemDirectory, "dism.exe"), new ProcessRunner(), null,
                 new(Path.Combine(work, "scratch"), Path.Combine(work, "dism.log"), false));
@@ -262,7 +262,7 @@ public sealed class ProcessRunnerTests : IDisposable
         finally { if (Directory.Exists(work)) Directory.Delete(work, recursive: true); }
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Real_oscdimg_output_that_echoes_a_Unicode_path_is_decoded_to_exactly_that_path_when_installed()
     {
         var oscdimg = ToolLocator.FindOscdimg();

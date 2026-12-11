@@ -79,7 +79,7 @@ public sealed class DeferredCapabilityTests
         var error = await Assert.ThrowsAsync<BuildFailureException>(() => fixture.Engine.BuildAsync(fixture.Recipe with
         {
             TurboMode = true, SelectedOptions = ["language-extras", "legacy-capabilities"],
-            ExpertAcknowledged = true,
+            CoreAcknowledged = true, ExpertAcknowledged = true,
             ExpertActions = [new(ImageItemKind.ComponentPayload, "amd64_critical-component", ExpertActionMode.Remove)]
         }, null, CancellationToken.None));
         Assert.Contains("Component payloads were not removed", error.Message);

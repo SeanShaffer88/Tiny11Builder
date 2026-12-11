@@ -364,7 +364,7 @@ public sealed partial class MainWindow : Window
     private async Task AdvanceToAsync(int target)
     {
         if (busy || modalOpen || target <= step || target >= StepNavigation.StepCount) return;
-        if (target >= 3 && UsesCore && !coreAcknowledged)
+        if (target >= 3 && BuildPlan.RequiresCoreAcknowledgement(CreateRecipe()) && !coreAcknowledged)
         {
             coreAcknowledged = await Confirm(UiText.Get("Core.ConsentTitle"), UiText.Get("Core.ConsentBody"), UiText.Get("Core.Agree"));
             CoreConsentStatus.Text = UiText.Get(coreAcknowledged ? "Core.Accepted" : "Core.NotAccepted");
@@ -1226,6 +1226,7 @@ public sealed partial class MainWindow : Window
         // engine will remove and exactly the groups it will keep: the same plan the
         // CLI plan command prints for this recipe.
         var plan = BuildPlan.Create(recipe);
+        foreach (var warning in plan.Warnings) text.AppendLine(warning);
         text.AppendLine(UiText.Get("Review.RemoveDisable"));
         foreach (var item in plan.Removed) text.AppendLine("  " + item.Title);
         foreach (var action in plan.ExpertActions) text.AppendLine($"  {action.Mode} {action.Kind}: {action.Identity}");

@@ -64,7 +64,7 @@ public sealed class PendingPruneGuardTests
 
     private static BuildRecipe PayloadRecipe(BuildFixture fixture) => fixture.Recipe with
     {
-        SelectedOptions = ["copilot-app"], ExpertAcknowledged = true, ExpertActions = [Payload], EnableNetFx3 = true
+        SelectedOptions = ["copilot-app"], CoreAcknowledged = true, ExpertAcknowledged = true, ExpertActions = [Payload], EnableNetFx3 = true
     };
 
     private static int NetFx3Index(BuildFixture fixture) => fixture.Events.FindIndex(e => e.Contains("/FeatureName:NetFx3"));
@@ -89,7 +89,7 @@ public sealed class PendingPruneGuardTests
     {
         using var fixture = new BuildFixture();
         AddNetFx3Source(fixture);
-        var sourceBefore = File.ReadAllBytes(Path.Combine(fixture.Source, @"sources\install.wim"));
+        var sourceBefore = File.ReadAllBytes(Path.Combine(fixture.Source, "sources", "install.wim"));
         var packages = kind == "package" ? SettledPackages.Where(item => item.Name != name).Prepend((name, state)).ToArray() : SettledPackages;
         var features = kind == "feature" ? SettledFeatures.Where(item => item.Name != name).Prepend((name, state)).ToArray() : SettledFeatures;
         var (engine, runner) = EngineFor(fixture, AfterNetFx3(Packages(packages), Features(features)));
@@ -112,7 +112,7 @@ public sealed class PendingPruneGuardTests
         Assert.Equal(1, runner.MaximumActive);
         AssertNothingWasRemoved(fixture, failure);
         Assert.DoesNotContain(fixture.Events.Skip(listedFeatures + 1), e => e.Contains("/Get-Packages") || e.Contains("/Get-Features"));
-        Assert.Equal(sourceBefore, File.ReadAllBytes(Path.Combine(fixture.Source, @"sources\install.wim")));
+        Assert.Equal(sourceBefore, File.ReadAllBytes(Path.Combine(fixture.Source, "sources", "install.wim")));
         var stages = JobScenarios.StageStates(failure.WorkDirectory);
         Assert.Equal("Completed", stages["Component cleanup"]);
         Assert.Equal("Completed", stages[".NET 3.5"]);
@@ -149,7 +149,7 @@ public sealed class PendingPruneGuardTests
         fixture.Runner.OnCommand = args =>
         {
             if (!args.Contains("/Enable-Feature")) return;
-            var directory = Path.Combine(args.Single(arg => arg.StartsWith("/Image:", StringComparison.Ordinal))["/Image:".Length..], @"Windows\WinSxS");
+            var directory = Path.Combine(args.Single(arg => arg.StartsWith("/Image:", StringComparison.Ordinal))["/Image:".Length..], "Windows", "WinSxS");
             Directory.CreateDirectory(directory);
             File.WriteAllText(Path.Combine(directory, marker), "<pending/>");
         };
@@ -305,15 +305,15 @@ public sealed class PendingPruneGuardTests
         var runner = new ListingRunner(Packages((NetFx3Package, "Install Pending")), Features(("WorkFolders-Client", "Disable Pending")));
         var dism = new DismClient(@"C:\mock\dism.exe", runner);
         var mount = Path.Combine(fixture.Root, "mount");
-        Directory.CreateDirectory(Path.Combine(mount, @"Windows\WinSxS"));
+        Directory.CreateDirectory(Path.Combine(mount, "Windows", "WinSxS"));
 
         var scan = await PendingOperations.ScanAsync(dism, mount, CancellationToken.None);
         Assert.Equal(new[] { $"package {NetFx3Package}: Install Pending", "feature WorkFolders-Client: Disable Pending" }, scan.Pending);
         Assert.Equal((1, 1), (scan.Packages, scan.Features));
         Assert.Equal(new[] { "/English /Image:" + mount + " /Get-Packages", "/English /Image:" + mount + " /Get-Features" }, runner.Commands);
 
-        File.WriteAllText(Path.Combine(mount, @"Windows\WinSxS\reboot.xml"), "<reboot/>");
-        File.WriteAllText(Path.Combine(mount, @"Windows\WinSxS\pending.xml"), "<pending/>");
+        File.WriteAllText(Path.Combine(mount, "Windows", "WinSxS", "reboot.xml"), "<reboot/>");
+        File.WriteAllText(Path.Combine(mount, "Windows", "WinSxS", "pending.xml"), "<pending/>");
         runner.Commands.Clear();
         var marked = await PendingOperations.ScanAsync(dism, mount, CancellationToken.None);
         Assert.Equal(new[] { @"Windows\WinSxS\pending.xml exists", @"Windows\WinSxS\reboot.xml exists" }, marked.Pending);

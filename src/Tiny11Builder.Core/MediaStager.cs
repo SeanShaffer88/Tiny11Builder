@@ -11,12 +11,12 @@ internal static class MediaStager
     {
         if (workers is < 1 or > 8) throw new ArgumentOutOfRangeException(nameof(workers));
         var files = SafeFiles(source).Select(file => new FileEntry(file, Path.GetRelativePath(source, file), new FileInfo(file).Length))
-            .Where(file => !file.Relative.Equals(@"sources\install.wim", StringComparison.OrdinalIgnoreCase) &&
-                           !file.Relative.Equals(@"sources\install.esd", StringComparison.OrdinalIgnoreCase)).ToArray();
-        if (files.Any(file => file.Relative.StartsWith(@"sources\install", StringComparison.OrdinalIgnoreCase) &&
+            .Where(file => !file.Relative.Equals(Path.Combine("sources", "install.wim"), StringComparison.OrdinalIgnoreCase) &&
+                           !file.Relative.Equals(Path.Combine("sources", "install.esd"), StringComparison.OrdinalIgnoreCase)).ToArray();
+        if (files.Any(file => file.Relative.StartsWith(Path.Combine("sources", "install"), StringComparison.OrdinalIgnoreCase) &&
                               Path.GetExtension(file.Relative).Equals(".swm", StringComparison.OrdinalIgnoreCase)))
             throw new InvalidDataException("Split SWM source images are not supported.");
-        var omitted = files.Where(file => omitNetFx3 && file.Relative.StartsWith(@"sources\sxs\", StringComparison.OrdinalIgnoreCase)).ToArray();
+        var omitted = files.Where(file => omitNetFx3 && file.Relative.StartsWith(Path.Combine("sources", "sxs") + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)).ToArray();
         var omittedPaths = omitted.Select(file => file.Relative).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var selected = files.Where(file => !omittedPaths.Contains(file.Relative)).OrderByDescending(file => file.Size).ToArray();
         var completed = 0;

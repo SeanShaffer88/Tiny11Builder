@@ -34,7 +34,7 @@ public sealed class RedundantDataTests
         Assert.Equal(remove.Length * 128L, results.Sum(r => r.LogicalBytes));
         Assert.All(remove, path => Assert.False(File.Exists(Path.Combine(mount, path))));
         Assert.All(keep, path => Assert.True(File.Exists(Path.Combine(mount, path))));
-        Assert.True(Directory.Exists(Path.Combine(mount, @"Windows\Temp")));
+        Assert.True(Directory.Exists(Path.Combine(mount, "Windows", "Temp")));
     }
 
     [Fact]
@@ -47,9 +47,9 @@ public sealed class RedundantDataTests
         Write(mount, @"Windows\SoftwareDistribution\Download\pending.cab", [4]);
         Write(mount, @"Windows\Logs\CBS\CbsPersist_1.log", [5]);
         var results = new OfflineDataCleaner(_ => false).Clean(mount, _ => { }, CancellationToken.None);
-        Assert.True(File.Exists(Path.Combine(mount, @"Windows\Temp\pending.tmp")));
-        Assert.True(File.Exists(Path.Combine(mount, @"Windows\SoftwareDistribution\Download\pending.cab")));
-        Assert.False(File.Exists(Path.Combine(mount, @"Windows\Logs\CBS\CbsPersist_1.log")));
+        Assert.True(File.Exists(Path.Combine(mount, "Windows", "Temp", "pending.tmp")));
+        Assert.True(File.Exists(Path.Combine(mount, "Windows", "SoftwareDistribution", "Download", "pending.cab")));
+        Assert.False(File.Exists(Path.Combine(mount, "Windows", "Logs", "CBS", "CbsPersist_1.log")));
         Assert.Contains(results, result => result.Path == @"Windows\Temp" && result.State == BuildOperationState.Skipped &&
             result.Detail.Contains("pending servicing", StringComparison.Ordinal));
     }
@@ -62,7 +62,7 @@ public sealed class RedundantDataTests
         var outside = Path.Combine(fixture.Root, "keep");
         Directory.CreateDirectory(outside);
         File.WriteAllText(Path.Combine(outside, "keep.txt"), "keep");
-        var temp = Path.Combine(mount, @"Windows\Temp");
+        var temp = Path.Combine(mount, "Windows", "Temp");
         Directory.CreateDirectory(temp);
         Write(mount, @"Windows\Temp\local.txt", [1]);
         Directory.CreateSymbolicLink(Path.Combine(temp, "escape"), outside);
@@ -83,12 +83,12 @@ public sealed class RedundantDataTests
         var destination = Path.Combine(fixture.Root, "stage");
         Directory.CreateDirectory(destination);
         var result = await MediaStager.CopyAsync(fixture.Source, destination, workers, omit, _ => { }, CancellationToken.None);
-        Assert.Equal(!omit, File.Exists(Path.Combine(destination, @"sources\sxs\netfx.cab")));
+        Assert.Equal(!omit, File.Exists(Path.Combine(destination, "sources", "sxs", "netfx.cab")));
         Assert.Equal(omit ? 512 : 0, result.OmittedBytes);
-        Assert.False(File.Exists(Path.Combine(destination, @"sources\install.wim")));
-        Assert.True(File.Exists(Path.Combine(destination, @"sources\boot.wim")));
-        Assert.True(File.Exists(Path.Combine(destination, @"efi\microsoft\boot\efisys.bin")));
-        Assert.True(File.Exists(Path.Combine(destination, @"sources\setup.exe")));
+        Assert.False(File.Exists(Path.Combine(destination, "sources", "install.wim")));
+        Assert.True(File.Exists(Path.Combine(destination, "sources", "boot.wim")));
+        Assert.True(File.Exists(Path.Combine(destination, "efi", "microsoft", "boot", "efisys.bin")));
+        Assert.True(File.Exists(Path.Combine(destination, "sources", "setup.exe")));
     }
 
     [Fact]
@@ -100,8 +100,8 @@ public sealed class RedundantDataTests
         Write(mount, @"Windows\Logs\CBS\CbsPersist_1.log", [2]);
         var results = new OfflineDataCleaner(_ => new PendingAssessment(PendingState.Unknown, "Cannot verify state"))
             .Clean(mount, _ => { }, CancellationToken.None);
-        Assert.True(File.Exists(Path.Combine(mount, @"Windows\Temp\keep.tmp")));
-        Assert.False(File.Exists(Path.Combine(mount, @"Windows\Logs\CBS\CbsPersist_1.log")));
+        Assert.True(File.Exists(Path.Combine(mount, "Windows", "Temp", "keep.tmp")));
+        Assert.False(File.Exists(Path.Combine(mount, "Windows", "Logs", "CBS", "CbsPersist_1.log")));
         Assert.Contains(results, item => item.Pending == PendingState.Unknown && item.Detail.Contains("Cannot verify state"));
         Assert.Throws<IOException>(() => new OfflineDataCleaner((Func<string, PendingAssessment>)(_ => throw new IOException("probe I/O failure")))
             .Clean(mount, _ => { }, CancellationToken.None));

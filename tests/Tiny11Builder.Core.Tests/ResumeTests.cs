@@ -6,6 +6,7 @@ using Xunit;
 
 namespace Tiny11Builder.Core.Tests;
 
+[SupportedOSPlatform("windows")]
 internal static class JobScenarios
 {
     /// <summary>Cancels while the installation image commits, so the next stage boundary observes the cancellation.</summary>
@@ -236,7 +237,7 @@ public sealed class ResumeTests
         Assert.True(timings.RootElement.GetProperty("Resumed").GetBoolean());
         Assert.False(File.Exists(Path.Combine(failure.WorkDirectory, "working.wim")));
         Assert.False(Directory.Exists(Path.Combine(failure.WorkDirectory, "media")));
-        Assert.True(File.Exists(Path.Combine(fixture.Source, @"sources\install.wim")));
+        Assert.True(File.Exists(Path.Combine(fixture.Source, "sources", "install.wim")));
     }
 
     [Fact]
@@ -302,7 +303,7 @@ public sealed class ResumeTests
         Assert.Equal("Pending", stages["Create ISO"]);
         var checkpoint = CheckpointStore.Read(failure.WorkDirectory);
         Assert.Equal(ResumePhase.Compressed, checkpoint.Phase);
-        Assert.True(File.Exists(Path.Combine(failure.WorkDirectory, @"media\sources\install.esd")));
+        Assert.True(File.Exists(Path.Combine(failure.WorkDirectory, "media", "sources", "install.esd")));
         var before = fixture.Runner.Calls.Count;
         await fixture.Engine.ResumeAsync(JobScenarios.JobFile(failure), JobScenarios.OriginalRecipe(failure.WorkDirectory), null, CancellationToken.None);
         Assert.DoesNotContain(fixture.Runner.Calls.Skip(before), call => call.Contains("/Export-Image"));
@@ -393,10 +394,10 @@ public sealed class ResumeTests
         Assert.Equal(Compression.Recovery, checkpoint.CompressedWith);
         Assert.False(File.Exists(Path.Combine(failure.WorkDirectory, "working.wim"))); // released only after the verified checkpoint
         Assert.Equal(@"sources\install.esd", checkpoint.CompressedImage!.RelativePath);
-        var bytes = File.ReadAllBytes(Path.Combine(failure.WorkDirectory, "media", @"sources\install.esd"));
+        var bytes = File.ReadAllBytes(Path.Combine(failure.WorkDirectory, "media", "sources", "install.esd"));
         Assert.Equal(Convert.ToHexString(SHA256.HashData(bytes)), checkpoint.CompressedImage.Sha256);
         var boot = checkpoint.StagedMedia.Single(file => file.RelativePath == @"sources\boot.wim");
-        Assert.Equal(Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(Path.Combine(failure.WorkDirectory, "media", @"sources\boot.wim")))), boot.Sha256);
+        Assert.Equal(Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(Path.Combine(failure.WorkDirectory, "media", "sources", "boot.wim")))), boot.Sha256);
         var before = fixture.Runner.Calls.Count;
         var result = await fixture.Engine.ResumeAsync(JobScenarios.JobFile(failure), JobScenarios.OriginalRecipe(failure.WorkDirectory), null, CancellationToken.None);
         var calls = fixture.Runner.Calls.Skip(before).ToArray();
@@ -458,13 +459,13 @@ public sealed class ResumeTests
             var image = args.FirstOrDefault(arg => arg.StartsWith("/ImageFile:", StringComparison.Ordinal));
             if (!args.Contains("/Mount-Image") || image is null || !image.EndsWith("boot.wim", StringComparison.Ordinal)) return;
             mountedImage = image["/ImageFile:".Length..];
-            stagedBefore = File.ReadAllBytes(Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(mountedImage))!, @"media\sources\boot.wim"));
+            stagedBefore = File.ReadAllBytes(Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(mountedImage))!, "media", "sources", "boot.wim"));
         };
         var failure = await JobScenarios.FailAtIsoAsync(fixture, Bypass(fixture));
         Assert.NotNull(mountedImage);
         Assert.EndsWith(@"setup\boot.wim", mountedImage);
         Assert.False(Directory.Exists(Path.Combine(failure.WorkDirectory, "setup")));      // temporary copy removed after the replace
-        Assert.Equal(stagedBefore, File.ReadAllBytes(Path.Combine(failure.WorkDirectory, @"media\sources\boot.wim"))); // fake commit keeps the bytes
+        Assert.Equal(stagedBefore, File.ReadAllBytes(Path.Combine(failure.WorkDirectory, "media", "sources", "boot.wim"))); // fake commit keeps the bytes
         Assert.True(fixture.Registry.SetupCalled);
         Assert.Equal(SetupProgress.Applied, CheckpointStore.Read(failure.WorkDirectory).SetupState);
     }
@@ -477,9 +478,9 @@ public sealed class ResumeTests
         {
             if (args.Contains("/Unmount-Image") && args.Contains("/Commit") && args.Contains("/CheckIntegrity")) fixture.Runner.FailCommit = true;
         };
-        var original = File.ReadAllBytes(Path.Combine(fixture.Source, @"sources\boot.wim"));
+        var original = File.ReadAllBytes(Path.Combine(fixture.Source, "sources", "boot.wim"));
         var failure = await Assert.ThrowsAsync<BuildFailureException>(() => fixture.Engine.BuildAsync(Bypass(fixture), null, CancellationToken.None));
-        Assert.Equal(original, File.ReadAllBytes(Path.Combine(failure.WorkDirectory, @"media\sources\boot.wim")));
+        Assert.Equal(original, File.ReadAllBytes(Path.Combine(failure.WorkDirectory, "media", "sources", "boot.wim")));
         Assert.Contains(fixture.Runner.Calls, call => call.Contains("/Unmount-Image") && call.Contains("/Discard"));
         Assert.Equal(SetupProgress.Pending, CheckpointStore.Read(failure.WorkDirectory).SetupState);
         fixture.Runner.FailCommit = false;
@@ -491,7 +492,7 @@ public sealed class ResumeTests
     public async Task If_the_replacement_cannot_be_recorded_durably_the_staged_boot_image_is_left_untouched()
     {
         using var fixture = new BuildFixture();
-        var original = File.ReadAllBytes(Path.Combine(fixture.Source, @"sources\boot.wim"));
+        var original = File.ReadAllBytes(Path.Combine(fixture.Source, "sources", "boot.wim"));
         fixture.Runner.OnCommand = args =>
         {
             var image = args.FirstOrDefault(arg => arg.StartsWith("/ImageFile:", StringComparison.Ordinal));
@@ -502,7 +503,7 @@ public sealed class ResumeTests
         };
         var failure = await Assert.ThrowsAsync<BuildFailureException>(() => fixture.Engine.BuildAsync(Bypass(fixture), null, CancellationToken.None));
         Assert.Contains("could not record the Setup image replacement", failure.Message);
-        Assert.Equal(original, File.ReadAllBytes(Path.Combine(failure.WorkDirectory, @"media\sources\boot.wim")));
+        Assert.Equal(original, File.ReadAllBytes(Path.Combine(failure.WorkDirectory, "media", "sources", "boot.wim")));
     }
 
     [Theory]
@@ -514,7 +515,7 @@ public sealed class ResumeTests
         var failure = await JobScenarios.InterruptAtCommitAsync(fixture, Bypass(fixture));
         var directory = failure.WorkDirectory;
         var checkpoint = CheckpointStore.Read(directory);
-        var staged = Path.Combine(directory, @"media\sources\boot.wim");
+        var staged = Path.Combine(directory, "media", "sources", "boot.wim");
         var edited = FakeWim.Create(images: 2, seed: 99);
         var editedSha = Convert.ToHexString(SHA256.HashData(edited));
         CheckpointStore.WriteAtomic(directory, checkpoint with { SetupState = SetupProgress.Replacing, EditedBootSha256 = editedSha });
@@ -533,7 +534,7 @@ public sealed class ResumeTests
         using var fixture = new BuildFixture();
         var failure = await JobScenarios.InterruptAtCommitAsync(fixture, Bypass(fixture));
         var directory = failure.WorkDirectory;
-        fixture.Runner.StaleMount = (Path.Combine(directory, "mount"), Path.Combine(directory, @"setup\boot.wim"));
+        fixture.Runner.StaleMount = (Path.Combine(directory, "mount"), Path.Combine(directory, "setup", "boot.wim"));
         var before = fixture.Runner.Calls.Count;
         var result = await fixture.Engine.ResumeAsync(JobScenarios.JobFile(failure), JobScenarios.OriginalRecipe(directory), null, CancellationToken.None);
         var calls = fixture.Runner.Calls.Skip(before).ToArray();

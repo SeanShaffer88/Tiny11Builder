@@ -18,7 +18,7 @@ public sealed class DismPrivilegeTests
 {
     private static readonly string[] Required = ["SeBackupPrivilege", "SeRestorePrivilege", "SeSecurityPrivilege"];
 
-    [Fact]
+    [WindowsFact]
     public async Task DISM_child_inherits_enabled_backup_restore_and_security_privileges_and_parent_rolls_back()
     {
         using var disabled = new DisabledPrivileges();
@@ -33,7 +33,7 @@ public sealed class DismPrivilegeTests
         Assert.Equal(before, Snapshot());
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Failed_DISM_process_creation_restores_all_parent_privileges()
     {
         using var disabled = new DisabledPrivileges();
@@ -44,7 +44,7 @@ public sealed class DismPrivilegeTests
         using var usable = new ImageOperations.PrivilegeScope();
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task A_non_DISM_child_does_not_get_servicing_privileges_enabled()
     {
         using var disabled = new DisabledPrivileges();
@@ -57,7 +57,7 @@ public sealed class DismPrivilegeTests
         Assert.Equal(before, Snapshot());
     }
 
-    [Theory]
+    [WindowsTheory]
     [InlineData(true)]
     [InlineData(false)]
     public async Task Output_and_false_finish_cancellation_callbacks_do_not_hold_the_process_privilege_monitor(bool finishOnCancellation)
@@ -93,7 +93,7 @@ public sealed class DismPrivilegeTests
         Assert.Equal(before, Snapshot());
     }
 
-    [Fact]
+    [WindowsFact]
     public void Process_privilege_scopes_are_serialized_across_threads()
     {
         using var disabled = new DisabledPrivileges();
@@ -123,14 +123,14 @@ public sealed class DismPrivilegeTests
         Assert.Equal(before, Snapshot());
     }
 
-    [Fact]
+    [WindowsFact]
     public void Invalid_scope_arguments_fail_before_taking_the_process_wide_monitor()
     {
         Assert.Throws<ArgumentNullException>(() => new ImageOperations.PrivilegeScope(null!));
         using var usable = new ImageOperations.PrivilegeScope();
     }
 
-    [Fact]
+    [WindowsFact]
     public void Partial_privilege_enable_failure_rolls_back_and_releases_the_monitor_without_granting_a_missing_right()
     {
         using var disabled = new DisabledPrivileges();
@@ -148,7 +148,7 @@ public sealed class DismPrivilegeTests
         Assert.Equal(before, Snapshot());
     }
 
-    [Fact]
+    [WindowsFact]
     public void Nested_and_duplicate_privilege_scopes_preserve_enabled_state_and_dispose_idempotently()
     {
         using var disabled = new DisabledPrivileges();
@@ -165,7 +165,7 @@ public sealed class DismPrivilegeTests
         Assert.Equal(before, Snapshot());
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Synthetic_WIM_capture_mount_commit_and_readonly_remount_succeed_without_an_OS_image()
     {
         using var disabled = new DisabledPrivileges();

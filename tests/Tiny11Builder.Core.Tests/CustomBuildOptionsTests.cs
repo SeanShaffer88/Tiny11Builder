@@ -72,7 +72,7 @@ public sealed class CustomBuildOptionsTests
     [Fact]
     public void Advanced_groups_and_boot_reduction_are_Custom_only()
     {
-        var recipe = new BuildRecipe { Mode = BuildMode.Custom, ExpertAcknowledged = true,
+        var recipe = new BuildRecipe { Mode = BuildMode.Custom, CoreAcknowledged = true, ExpertAcknowledged = true,
             SelectedOptions = ["remove-wow64"], ShrinkBootImage = true };
         recipe.ValidateOptions();
         Assert.True(SetupInstaller.RequiresBootEdit(recipe));
@@ -89,7 +89,7 @@ public sealed class CustomBuildOptionsTests
             new(0, "Package Identity : Pending~31bf~amd64~~1.0\nState : Install Pending\n") : null);
         var engine = new BuildEngine(runner, new FakeMediaFactory(), fixture.Registry, fixture.Operations, new FakeHost());
         var failure = await Assert.ThrowsAsync<BuildFailureException>(() => engine.BuildAsync(
-            fixture.Recipe with { Mode = BuildMode.Custom, ExpertAcknowledged = true,
+            fixture.Recipe with { Mode = BuildMode.Custom, CoreAcknowledged = true, ExpertAcknowledged = true,
                 SelectedOptions = ["remove-desktop-netfx"] }, null, CancellationToken.None));
         Assert.Contains("pending operations", failure.Message);
         Assert.DoesNotContain("RemoveOriginalFiles", fixture.Events);

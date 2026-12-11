@@ -74,7 +74,7 @@ internal static class MountOptimizationCache
     {
         var folder = Path.GetDirectoryName(Path.GetFullPath(executable))!;
         var files = new[] { executable, Path.Combine(folder, "wimgapi.dll"), Path.Combine(folder, "DismApi.dll"),
-            Path.Combine(folder, @"Dism\dismcore.dll") };
+            Path.Combine(folder, "Dism", "dismcore.dll") };
         return string.Join("|", files.Where(File.Exists).Select(file =>
             Path.GetFileName(file) + ":" + FileVersionInfo.GetVersionInfo(file).FileVersion));
     }

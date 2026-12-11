@@ -9,10 +9,10 @@ internal static class EdgeRegistration
     {
         ImageOperations.RequireOwnedMount(mount);
         foreach (var root in new[] { "Program Files", "Program Files (x86)" })
-            if (ImageFileAccess.Exists(Path.Combine(mount, root, @"Microsoft\Edge")))
+            if (ImageFileAccess.Exists(Path.Combine(mount, root, "Microsoft", "Edge")))
                 throw new InvalidDataException("Edge files remain in the offline image. Its installed-program entry was not removed.");
         using var privileges = new ImageOperations.PrivilegeScope();
-        using var software = OfflineRegistry.Load(Path.Combine(mount, @"Windows\System32\config\SOFTWARE"));
+        using var software = OfflineRegistry.Load(Path.Combine(mount, "Windows", "System32", "config", "SOFTWARE"));
         (string Key, string Directory, string[] DisplayNames)[] candidates =
         [
             ("Microsoft Edge", "Edge", ["Microsoft Edge"]),
@@ -35,7 +35,7 @@ internal static class EdgeRegistration
                 var remains = new[] { "Program Files", "Program Files (x86)" }.Any(root =>
                     ImageFileAccess.Exists(Path.Combine(mount, root, "Microsoft", candidate.Directory)));
                 if (candidate.Directory == "EdgeWebView")
-                    remains |= ImageFileAccess.Exists(Path.Combine(mount, @"Windows\System32\Microsoft-Edge-Webview"));
+                    remains |= ImageFileAccess.Exists(Path.Combine(mount, "Windows", "System32", "Microsoft-Edge-Webview"));
                 if (remains)
                 {
                     log($"Retained offline uninstall entry because matching files remain: {path}\\{candidate.Key}");

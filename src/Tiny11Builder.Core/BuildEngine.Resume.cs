@@ -89,7 +89,7 @@ public sealed partial class BuildEngine
             if (verified.SetupAlreadyApplied)
             {
                 session.Log("The edited Windows Setup image was already in place; recording that.");
-                var bootWim = Path.Combine(session.Staging, @"sources\boot.wim");
+                var bootWim = Path.Combine(session.Staging, "sources", "boot.wim");
                 UpdateCheckpoint(session, saved => saved with
                 {
                     SetupState = SetupProgress.Applied,
