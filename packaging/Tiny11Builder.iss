@@ -41,4 +41,4 @@ Name: "{group}\Tiny11Builder"; Filename: "{app}\Tiny11Builder.exe"
 Name: "{autodesktop}\Tiny11Builder"; Filename: "{app}\Tiny11Builder.exe"; Tasks: desktopicon
 
 [Run]
-Name: "{app}\Tiny11Builder.exe"; Description: "Launch Tiny11Builder"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\Tiny11Builder.exe"; Description: "Launch Tiny11Builder"; Flags: nowait postinstall skipifsilent
