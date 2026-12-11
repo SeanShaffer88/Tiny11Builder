@@ -27,8 +27,18 @@ jobs:
           path: tests\Tiny11Builder.Core.Tests\TestResults\*.trx
           if-no-files-found: warn
 
+  portable-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Run portable plan and compatibility tests
+        run: dotnet test tests/Tiny11Builder.Core.Tests/Tiny11Builder.Core.Tests.csproj -c Release --filter "FullyQualifiedName~BuildPlanTests|FullyQualifiedName~CompatibilityTests|FullyQualifiedName~HardeningTests"
+
   package:
-    needs: test
+    needs: [test, portable-test]
     runs-on: windows-2025
     strategy:
       fail-fast: false
@@ -47,4 +57,6 @@ jobs:
           path: |
             artifacts\release\*.zip
             artifacts\release\*.sha256
+            artifacts\release\LICENSE
+            artifacts\release\NOTICE.md
           if-no-files-found: error

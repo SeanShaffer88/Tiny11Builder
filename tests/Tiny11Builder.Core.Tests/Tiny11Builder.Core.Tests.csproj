@@ -18,6 +18,10 @@
     <Compile Include="..\..\src\Tiny11Builder.App\ProjectSupport.cs" Link="AppLogic\ProjectSupport.cs"/>
     <None Include="..\..\src\Tiny11Builder.App\MainWindow.xaml" Link="Deployment\MainWindow.xaml" CopyToOutputDirectory="PreserveNewest"/>
     <None Include="..\..\src\Tiny11Builder.App\app.manifest" Link="Deployment\app.manifest" CopyToOutputDirectory="PreserveNewest"/>
+    <None Include="..\..\LICENSE" Link="Distribution\LICENSE" CopyToOutputDirectory="PreserveNewest"/>
+    <None Include="..\..\NOTICE.md" Link="Distribution\NOTICE.md" CopyToOutputDirectory="PreserveNewest"/>
+    <None Include="..\..\scripts\package.ps1" Link="Distribution\package.ps1" CopyToOutputDirectory="PreserveNewest"/>
+    <None Include="..\..\.github\workflows\build.yml" Link="Distribution\build.yml" CopyToOutputDirectory="PreserveNewest"/>
     <None Include="..\..\recipes\*.json" Link="Recipes\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
   </ItemGroup>
   <ItemGroup>

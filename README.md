@@ -188,3 +188,22 @@ Exit code 1 means the recipe or build failed; 2 means the command was invalid.
   Tiny11 Core removes or disables them. Use Core for test VMs only.
 
 </details>
+
+## Fork hardening
+
+No binaries from this fork are published. CI archives are verification artifacts,
+not GitHub Releases. The native rewrite is MIT licensed under [LICENSE](LICENSE);
+[NOTICE.md](NOTICE.md) and the original PowerShell scripts remain unchanged.
+
+Before component cleanup, DISM package/feature states and pending markers are
+checked. Pending or unverifiable servicing refuses irreversible Core builds;
+serviceable builds skip superseded-component cleanup with a warning. Pending
+files are never deleted or reverted. Custom direct payload deletion requires
+both advanced-risk and Core acknowledgements.
+
+Insider, Canary, Preview and unknown image builds require a DISM engine with
+matching major, minor and build numbers. EFI and boot binaries are retained;
+the shared review/JSON plan warns about payload actions that may contain them.
+This does not certify Secure Boot compatibility. All 0.1.x Core ISOs must be
+rebuilt from original media. Legacy Setup uses interactive product-key UI and
+never inserts a key; Windows licensing and activation remain unchanged.

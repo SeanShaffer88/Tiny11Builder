@@ -49,7 +49,7 @@ try {
     foreach ($dependency in @('Tiny11Builder.Core.dll', 'coreclr.dll', 'Microsoft.UI.Xaml.dll')) {
         if (!(Test-Path (Join-Path $publish $dependency))) { throw "Missing self-contained dependency: $dependency" }
     }
-    Copy-Item -LiteralPath (Join-Path $root 'README.md'), (Join-Path $root 'NOTICE.md') -Destination $publish
+    Copy-Item -LiteralPath (Join-Path $root 'README.md'), (Join-Path $root 'LICENSE'), (Join-Path $root 'NOTICE.md') -Destination $publish
     Copy-Item -LiteralPath (Join-Path $root 'docs') -Destination (Join-Path $publish 'docs') -Recurse
     Copy-Item -LiteralPath (Join-Path $root 'recipes') -Destination (Join-Path $publish 'recipes') -Recurse
     $cache = if ($env:NUGET_PACKAGES) { $env:NUGET_PACKAGES } else { Join-Path $env:USERPROFILE '.nuget\packages' }
@@ -79,6 +79,7 @@ try {
     [IO.Compression.ZipFile]::CreateFromDirectory($publish, $archive, [IO.Compression.CompressionLevel]::Optimal, $true)
     $hash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash
     [IO.File]::WriteAllText($checksum, "$hash  $name.zip`n", [Text.Encoding]::ASCII)
+    Copy-Item -LiteralPath (Join-Path $root 'LICENSE'), (Join-Path $root 'NOTICE.md') -Destination $releases
     Write-Output "Release: $archive"
     Write-Output "SHA-256: $hash"
 }
