@@ -1,12 +1,12 @@
 # Tiny11Builder
 
-Development fork of tiny11builder with an experimental Windows interface. No releases from this fork.
+Development fork of tiny11builder with an experimental Windows interface. This fork ships Windows releases on GitHub.
 
 **On this page:** [Start here](#start-here) · [Screenshots](#screenshots) · [Guide](#help-and-reference)
 
 ## Start here
 
-This fork provides source for review. It does not publish binaries. See the distribution note and the original tiny11builder project below.
+This fork ships an installer and a portable ZIP on the GitHub Releases page. The source stays open for review. See the distribution note and the original tiny11builder project below.
 
 [Distribution status](NOTICE.md) · [Original tiny11builder project](https://github.com/ntdevlabs/tiny11builder)
 
@@ -14,7 +14,7 @@ This fork provides source for review. It does not publish binaries. See the dist
 
 ![Experimental Tiny11Builder welcome screen](docs/images/ui-welcome.png)
 
-Development interface; the fork has no binary download.
+Development interface. Get the installer or the portable ZIP from the Releases page.
 
 <details>
 <summary>More screenshots</summary>
@@ -49,10 +49,10 @@ Your original source media is left unchanged.
 
 ## How the experimental interface is designed to work
 
-These steps describe the experimental Windows interface. There is no published binary for this fork.
+These steps describe the experimental Windows interface. Use the installer or the portable ZIP from the Releases page, or build the app from source.
 
-1. **Get the source.** Clone this repository or download its source ZIP from
-   GitHub. This fork publishes no binaries, so there is no app ZIP to extract.
+1. **Get the app.** Download the installer or the portable ZIP from the
+   Releases page. Or clone this repository and build the app from source.
 2. **Build the app from source** with the .NET 8 SDK:
 
    ```powershell
@@ -60,7 +60,7 @@ These steps describe the experimental Windows interface. There is no published b
    ```
 
    Use `-r win-arm64 -p:Platform=ARM64` on Windows on ARM.
-3. **Open the built `Tiny11Builder.exe`.** Approve the administrator prompt.
+3. **Open `Tiny11Builder.exe`.** Run the installer, or extract the portable ZIP and open the file in it. Approve the administrator prompt.
 4. **Choose your Windows image and what to keep.** Download an official image
    in the app or select your own, review your choices, then build your ISO.
 
@@ -191,8 +191,8 @@ Exit code 1 means the recipe or build failed; 2 means the command was invalid.
 
 ## Fork hardening
 
-No binaries from this fork are published. CI archives are verification artifacts,
-not GitHub Releases. The native rewrite is MIT licensed under [LICENSE](LICENSE);
+This fork publishes an installer and a portable ZIP on GitHub Releases.
+CI archives stay verification artifacts. The native rewrite is MIT licensed under [LICENSE](LICENSE);
 [NOTICE.md](NOTICE.md) and the original PowerShell scripts remain unchanged.
 
 Before component cleanup, DISM package/feature states and pending markers are
